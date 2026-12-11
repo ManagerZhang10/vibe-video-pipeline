@@ -30,7 +30,7 @@
 1. [生成式模型是如何生图的？](https://www.douyin.com/video/7699898193374416169)
 2. [15 分钟看懂多模态大模型怎么看图](https://www.douyin.com/video/7702450086890048768)
 3. [文生图 / 图生图架构有何区别？](https://www.douyin.com/video/7702076331831446827)
-4. VAR 如何拿下 NeurIPS 最佳论文（带真人对口型小窗）
+4. VAR 如何拿下 NeurIPS 最佳论文（带真人对口型小窗，暂无公开链接）
 5. [RL 怎么用到生图模型上？](https://www.douyin.com/video/7702075256118316298)
 6. [蒸馏怎么让生图只走 4 步？](https://www.douyin.com/video/7703591194940509481)
 
