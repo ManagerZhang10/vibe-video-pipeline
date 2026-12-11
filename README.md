@@ -2,143 +2,104 @@
 
 # vibe-video-pipeline
 
-**一条硬核知识讲解视频，拆成 7 道工序，每道都有人把关。**
+### 说一句选题，AI 做出一条讲得清的知识视频
 
-把它交给 Claude Code 或 Codex（能替你写代码、跑命令的 AI 助手），说一句「做一条讲 ××× 的视频」。它按工序往下做：选题、定主线、分镜、找几个 AI 扮观众试映、做动效、配音、出片；每道工序交一个页面给你看，你点头才进下一步，最后过几十项自动检查。画面是用网页技术（HTML）写出来的动效，不用剪辑软件。
+跟 Claude Code 或 Codex 说「做一条讲 ××× 的视频」，它按 **7 道工序**做到出片。<br>
+每道工序交一个页面给你看，**你点头才往下走**。不用剪辑软件，也不用视频生成模型。
 
-**[🌐 官网：在线看样片和 7 道工序](https://managerzhang10.github.io/vibe-video-pipeline/)** · [English](https://managerzhang10.github.io/vibe-video-pipeline/en/)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![stars](https://img.shields.io/github/stars/ManagerZhang10/vibe-video-pipeline?style=social)](https://github.com/ManagerZhang10/vibe-video-pipeline) [![Claude Code](https://img.shields.io/badge/Claude_Code-skill-d97757)](#两分钟装好) [![Codex](https://img.shields.io/badge/Codex-skill-111)](#两分钟装好)
 
-![license](https://img.shields.io/badge/license-MIT-blue) ![stars](https://img.shields.io/github/stars/ManagerZhang10/vibe-video-pipeline?style=social)
+<img src="docs/media/readme/reel.gif" width="100%" alt="用它做出、已经发布的样片">
 
-觉得有用就点右上角 ⭐ Star，能让更多做知识内容的人看到它。
+<sub>都是用它做出来、已经发布的片子，画面全是 agent 写的 HTML 动效。<a href="#样片">看有声完整版 ↓</a></sub>
+
+<br>
+
+| 🎬 **想自己做视频** | 🔧 **在做 AI 视频工具 / 看这条赛道** |
+| :--- | :--- |
+| [样片](#样片) · [一条要花多少](#做一条要什么) · [7 道工序](#7-道工序你只在关键处拍板) · [**两分钟装好**](#两分钟装好) | [做下来，我们对 agent 做视频的 5 个判断](#给做工具的人5-个判断) |
 
 </div>
-
-<p align="center"><img src="docs/media/showcase/wall.jpg" width="860" alt="用这套流程做出的样片"></p>
-
----
-
-## 7 道工序
-
-很多「一句话出片」的工具，一次生成整条，哪里不对只能整条重来。这里反过来：越便宜的步骤越往前放（改稿 < 改画面 < 重新配音），每道工序单独交付、单独把关，问题在最便宜的那一步就被拦下。
-
-```mermaid
-flowchart LR
-  A[① 选题判断] --> B[② 审稿定主线] --> C[③ 分镜]
-  C --> D[④ 观众试映]
-  D --> E[⑤ 开头动效] --> F[⑥ 整片动效] --> G[⑦ 配音·渲染·配乐]
-  D -. 逻辑断了 / 没人想看 .-> B
-```
-
-| 工序 | 谁来做 | 交给你看的 | 怎么把关 |
-| --- | --- | --- | --- |
-| ① 选题判断 | 主 agent | 选题概览页（`vk pages overview`） | 这期讲什么、观众是谁、值不值得做 |
-| ② 审稿定主线 | 主 agent | 概览页里的一句话主线和事实表；文案台（`vk pages script`）里直接改每句口播、写画面描述和备注 | 每个数字都要在事实表里找得到出处；查口播腔、术语、句子重复 |
-| ③ 分镜 | 主 agent | 先出三版风格（`vk pages styles`，每版只做开头 2～3 句，并排三选一），选定后出分镜页（`vk pages storyboard`）：开头密、往后抽关键帧，≤10 张真实画面截图 | 画面照文案台里写的描述做；每一镜回答「屏上是什么、在干什么、观众明白了什么」 |
-| ④ 观众试映 | **多个子 agent**，各扮一类观众（默认小白路人 + 从业者，可自定义） | 试映报告页（`vk viewer panel` → `vk pages panel`） | 每个角色说哪里逻辑断、哪里听不懂、哪里想划走、这期对他有没有用；标出哪句被几个人点名 |
-| ⑤ 开头动效 | 主 agent | 前 5 秒的动效预览 | 第 0 秒开口、第一帧有内容、5 秒内摆出问题 |
-| ⑥ 整片动效 | 主 agent | 网页里直接播的整片预览（`vk preview`），不用渲染 | 空屏、画面卡住、字太多、字出界 |
-| ⑦ 配音·渲染·配乐 | 主 agent + **另一个模型看片答题** | 成片、封面、标题、文案 | 几十项程序检查（`vk qa`）；另一个模型只看成片做 8–15 道选择题，答不上来就是没讲清 |
-
-### 每道工序交给你的页面
-
-<p align="center"><img src="docs/media/pages/overview.jpg" width="800" alt="选题概览页：一句话主线、事实表、幕列表"></p>
-
-①② 选题概览页（`vk pages overview`）：主线是哪一句、观众是谁、用到了哪些事实和出处、每幕多长；稿子定下来后底部列出逐句稿子。一屏看完，先确认方向没跑偏。
-
-<p align="center"><img src="docs/media/pages/storyboard.jpg" width="800" alt="分镜页：开头每句一张、往后抽关键帧的真实画面"></p>
-
-② 文案台（`vk pages script`）：在网页里直接改每句口播，写这一屏大致画什么和备注，改完一键复制回对话。③ 先三选一风格（`vk pages styles`：三版差异大的表达风格，每版只做开头 2～3 句，并排比较，开头最决定观众留不留、风格在开头就看得出），选定后看分镜页（`vk pages storyboard`）：开头每句一张、往后每幕抽一张关键帧，共不超过 10 张，都从真实动效里截，用来先把表达风格定下来；不对的地方直接指出是第几句。所有页面都收在项目的工作台 `workbench.html` 里（单文件、离线可开），顶部一排 tab 切换，改动汇总到一个「复制给 Claude」。④ 的试映报告页（`vk pages panel`）同样按句号列出每个观众角色在哪想划走、哪里没听懂。
 
 ---
 
 ## 样片
 
-### 硬核 AI 讲解
+已发布的 AI 讲解样片（点开在抖音听有声完整版）：
 
-| | 标题 |
-| --- | --- |
-| <img src="docs/media/showcase/gen01-noise.gif" width="160"> | [生成式模型是如何生图的？](https://www.douyin.com/video/7699898193374416169) |
-| <img src="docs/media/showcase/vlm-15min.gif" width="160"> | [15 分钟看懂多模态大模型怎么看图](https://www.douyin.com/video/7702450086890048768) |
-| <img src="docs/media/showcase/gen07-ref-image.gif" width="160"> | [文生图 / 图生图架构有何区别？](https://www.douyin.com/video/7702076331831446827) |
-| <img src="docs/media/showcase/var.gif" width="160"> | 字节投毒实习生的 VAR 如何拿下 NeurIPS 最佳论文 |
-| <img src="docs/media/showcase/gen06-rl.gif" width="160"> | [RL 怎么用到生图模型上？](https://www.douyin.com/video/7702075256118316298) |
-| <img src="docs/media/showcase/distill-12.gif" width="160"> | [蒸馏怎么让生图只走 4 步？](https://www.douyin.com/video/7703591194940509481) |
+1. [生成式模型是如何生图的？](https://www.douyin.com/video/7699898193374416169)
+2. [15 分钟看懂多模态大模型怎么看图](https://www.douyin.com/video/7702450086890048768)
+3. [文生图 / 图生图架构有何区别？](https://www.douyin.com/video/7702076331831446827)
+4. VAR 如何拿下 NeurIPS 最佳论文（带真人对口型小窗）
+5. [RL 怎么用到生图模型上？](https://www.douyin.com/video/7702075256118316298)
+6. [蒸馏怎么让生图只走 4 步？](https://www.douyin.com/video/7703591194940509481)
 
-### 换个题材、换个画风
-
-下面三条各 20 秒，都是从一句选题开始由 agent 做完的；画面角落的圆形头像是「头像主持人」组件，说话时会跳动、在转折处放大，不想露脸时用它代替真人。点标题看有声完整版。
+**不只讲 AI。** 下面三条各 20 秒，都从一句选题开始由 agent 做完；角落的圆形头像是「头像主持人」，不想露脸时用它代替真人。
 
 | 历史 | 财经 | 心理 |
 | :---: | :---: | :---: |
-| <img src="docs/media/demos/history.gif" width="240"> | <img src="docs/media/demos/finance.gif" width="240"> | <img src="docs/media/demos/psych.gif" width="240"> |
+| <a href="docs/media/demos/history.mp4"><img src="docs/media/demos/history.gif" width="240"></a> | <a href="docs/media/demos/finance.mp4"><img src="docs/media/demos/finance.gif" width="240"></a> | <a href="docs/media/demos/psych.mp4"><img src="docs/media/demos/psych.gif" width="240"></a> |
 | [赤壁之战：八十万大军怎么输给几万人](docs/media/demos/history.mp4) | [英伟达：营收翻倍，股价为何还跌](docs/media/demos/finance.mp4) | [乌合之众：聪明人一进人群为什么变笨](docs/media/demos/psych.mp4) |
 
-片中论文插图、模型演示片段版权归原作者。
+<sub>点标题看有声版。片中论文插图、模型演示片段版权归原作者。更多动效：姊妹项目 <a href="https://github.com/ManagerZhang10/vividpaper">VividPaper</a>，3 分钟动画读经典论文。</sub>
 
-想看更多动效：姊妹项目 [VividPaper](https://github.com/ManagerZhang10/vividpaper) 有 7 个「3 分钟看懂经典论文」的交互页，双击就能在浏览器里播。
+## 做一条要什么
 
----
+| ⏱ 约 1 小时 | ✅ 7 次点头 | 💰 订阅之外默认 0 元 | 💻 Mac / Linux |
+| :--- | :--- | :--- | :--- |
+| 大部分时间 agent 自己跑，你只在交付处看 | 每道工序交一个页面，你说「可以」才往下 | 配音默认用免费机器声；声音克隆、对口型可选，按用量付费 | Windows 用 WSL；要一个能用 Claude Code 或 Codex 的订阅 |
 
-## 适合谁
+## 7 道工序：你只在关键处拍板
 
-| 适合 | 不太适合 |
-| --- | --- |
-| 知识、科普、原理讲解：AI、科技、历史、经济、心理、健康、学科知识都行 | 纯实拍、Vlog、街采 |
-| 不想露脸或没有剪辑团队的人：全程动效 + 配音 | 以剪辑和镜头语言为卖点的内容 |
-| 真人口播博主：录一段自己的出镜底片，开场、转折、收尾自动对上口型露脸，中间交给动效图解 | 需要逐帧手工精修特效的商业片 |
-| 已有账号、想把「图解」这一块交给 AI 的博主 | |
+「一句话出片」一次生成整条，哪里不对只能整条重来。这里反过来：**改稿最便宜，改画面次之，重新配音最贵**，所以先把讲什么定死，再动画面，最后才配音渲染。
 
-**真人出镜也能做。** 只录一次几十秒的出镜底片，之后每期按新稿子只改嘴型（sync-3 对口型），不用每期重拍。露脸放在开场设问、章节标题、转折和收尾这几句，约占全片两成，其余时间画面让给动效。样片里的 VAR 那条，就是带真人对口型小窗的版本。
+| | 工序 | 它做什么 | 你要做的 |
+| :---: | --- | --- | --- |
+| ① | 选题判断 | 讲什么、给谁看、值不值得做 | **定：做不做** |
+| ② | 审稿定主线 | 一句话主线；每个数字都要在事实表里找得到出处 | **定：主线和稿子** |
+| ③ | 分镜 | 三版风格并排，选一版再出关键帧 | **定：画风** |
+| ④ | 观众试映 | 几个 AI 各扮一类观众，标出哪句想划走、哪里没听懂 | 看被点名的句子 |
+| ⑤ | 开头动效 | 第 0 秒开口，5 秒内摆出问题 | 看前 5 秒 |
+| ⑥ | 整片动效 | 网页里直接播，满意了才渲染 | 看整片预览 |
+| ⑦ | 配音出片 | 配音、配乐、封面、文案；另一个模型只看成片做选择题，答不上来就是没讲清 | 拿成片 |
 
-**风格不会被锁死。** 配色、字体、字幕、片头片尾都是配置项；画面每一期都是按这期内容现做的，不是套固定模板。
+<table>
+<tr>
+<td width="50%"><img src="docs/media/readme/overview.jpg" alt="选题概览页"></td>
+<td width="50%"><img src="docs/media/readme/storyboard.jpg" alt="分镜页"></td>
+</tr>
+<tr>
+<td><b>选题概览页（①②）</b><br>一屏看完主线、观众、事实和出处、每幕多长</td>
+<td><b>分镜页（③）</b><br>每句口播配一张真实画面，哪里不对直接说「第几句」</td>
+</tr>
+</table>
 
----
+所有页面收在项目的工作台 `workbench.html` 里（单文件、离线可开），改动汇总成一键「复制给 Claude」。
+
+## 两分钟装好
 
 <details>
-<summary>每条片子都守的 6 条做法</summary>
+<summary>先认几个词（没接触过的点开）</summary>
 
-1. **第 0 秒就开口，第一句就是问题**，不说「大家好」。
-2. **5 秒内摆出全片最重要的问题**，问得具体、反直觉，最好带一个圈外人也听过的人或事。
-3. **第 1 秒画面里就有看得懂的东西在变**，比如一团噪声变成一只猫。
-4. **大白话**：术语能不用就不用，非用不可就在第一次出现时讲清它是干嘛的。
-5. **一图胜千言**：说「A 流向 B」，画面上就真有东西在流，不是一张写着「A→B」的字卡。
-6. **像看剧一样线性往下走**，观众不用拉进度条回看。
-
-这几条每条片子出片前都会被自动检查（见下面「自动检查」）。
-
-</details>
-
----
-
-## 开始之前：要什么、花多少、要多久
-
-| | 说明 |
-| --- | --- |
-| 账号 | 一个能用 **Claude Code** 或 **Codex** 的订阅账号（各家都有按月订阅，价位以官网为准）。国内使用需自行解决网络。 |
-| 电脑 | Mac 或 Linux。Windows 用 **WSL**：它是 Windows 里自带的一个小 Linux 环境，装好后就像多了一个终端窗口，[微软官方安装说明](https://learn.microsoft.com/zh-cn/windows/wsl/install)。 |
-| 默认花费 | 配音默认用免费的机器声，**不需要额外花钱**。可选付费：声音克隆按字数计费、对口型按视频秒数计费，量级以官网为准。 |
-| 做一条要多久 | 约 1 小时。7 道工序每道停一次等你点头，其余时间 agent 自己跑。 |
-
-完全没用过命令行？照着 [**docs/上手指南.md**](docs/上手指南.md) 一步步来，Mac 和 Windows 各有一套。
-
-## 快速上手
-
-先认几个词：
-
-- **Claude Code / Codex**：能在你电脑上写代码、跑命令的 AI 助手，在终端里对话。
-- **agent**：指上面这种会自己动手干活的 AI。
+- **Claude Code / Codex**：能在你电脑上写代码、跑命令的 AI 助手，在终端里对话，按月订阅（价位以官网为准）。
+- **agent**：这种会自己动手干活的 AI。
 - **skill**：教 agent 做某件事的一套说明书和工具，本仓库就是一个。
 - **HTML 动效**：用网页技术写出来的动画，逐帧渲染成视频。
 - **vk doctor**：本项目自带的体检命令，告诉你电脑还缺什么。
+- **WSL**：Windows 自带的小 Linux 环境，[微软安装说明](https://learn.microsoft.com/zh-cn/windows/wsl/install)。
 
-**方式一：让 agent 帮你装。** 把下面这句话复制给 Claude Code 或 Codex：
+</details>
+
+**推荐：让 AI 帮你装。** 把下面这句话复制给 Claude Code 或 Codex：
 
 ```text
 从 https://github.com/ManagerZhang10/vibe-video-pipeline 安装 vibe-video-pipeline 这个 skill，装好后运行 vk doctor 告诉我还缺什么，并帮我补齐。
 ```
 
-**方式二：自己装。**
+装好后跟它说：**「做一条讲 ××× 的知识视频」**。完全没用过命令行？照着 [上手指南](docs/上手指南.md) 一步步来，Mac 和 Windows 各一套。
+
+<details>
+<summary>会用命令行的话，自己装</summary>
 
 ```bash
 git clone https://github.com/ManagerZhang10/vibe-video-pipeline.git
@@ -146,78 +107,116 @@ ln -s "$PWD/vibe-video-pipeline/skills/vibe-video-pipeline" ~/.claude/skills/vib
 ./vibe-video-pipeline/skills/vibe-video-pipeline/scripts/vk doctor   # 看还缺什么
 ```
 
-然后跟 agent 说：「做一条讲 ××× 的知识视频」。
+需要 Node 22+、Python 3.10+、ffmpeg，缺了 `vk doctor` 会告诉你。
 
-还需要 Node 22+、Python 3.10+、ffmpeg 三样工具，缺了让 agent 帮你装就行。第一次怎么说、会看到哪些页面，见 [docs/上手指南.md](docs/上手指南.md)。
+</details>
 
-### 不想装整套？先用单点工具
-
-这些不用装环境，复制给任何一个 AI 都能用：
+<details>
+<summary>不想装整套？先用单点工具（复制给任何一个 AI 都能用）</summary>
 
 - **开头 5 秒自检**：把稿子前三句贴给 AI，按 [checklist](skills/vibe-video-pipeline/references/06-checklist.md) 的「开头」一节逐条检查。
 - **查稿子的口播腔和术语**：按 checklist 的「稿子」一节。
 - **看片挑毛病**：[毛病对照表](skills/vibe-video-pipeline/references/07-毛病对照表.md)：「看到什么 → 多半因为 → 怎么改」，附可直接复制给 agent 的返工指令。
 
----
+</details>
 
-## 进阶：用自己的声音、加数字人
-
-默认配音是免费的机器声，能用但一听就是 AI。想更像真人：
+<details>
+<summary>进阶：用自己的声音、加真人出镜</summary>
 
 | 想要 | 推荐 | 说明 |
 | --- | --- | --- |
-| 用自己的声音 | **MiniMax** 语音合成（声音克隆） | 录一小段自己的声音就能克隆，按字数计费；官方接口或 fal 都能调，密钥放在环境变量里，别写进文件 |
-| 画面一角有个会说话的「自己」 | **sync-3**（sync.so）对口型 | 给一段自己的出镜底片，按配音生成口型同步的小窗 |
+| 用自己的声音 | **MiniMax** 声音克隆 | 录一小段声音就能克隆，按字数计费；官方接口或 fal 都能调，密钥放环境变量 |
+| 画面一角有个会说话的「自己」 | **sync-3**（sync.so）对口型 | 只录一次几十秒的出镜底片，之后每期按新稿子只改嘴型 |
 
-两样都是可选的，费用以官网为准。接入方法见 [`05-配音配乐`](skills/vibe-video-pipeline/references/05-配音配乐.md)。
+露脸放在开场设问、章节标题、转折和收尾这几句，约占全片两成，其余时间画面让给动效。接入方法见 [`05-配音配乐`](skills/vibe-video-pipeline/references/05-配音配乐.md)、[`09-真人出镜`](skills/vibe-video-pipeline/references/09-真人出镜.md)。
+
+</details>
+
+## 交给你之前，它先自己挑毛病
+
+<p align="center"><img src="docs/media/anim/gate.gif" width="640" alt="自动检查：第 0 秒没开口、空屏一帧，都会被拦下"></p>
+
+| 层 | 谁查 | 查什么 |
+| --- | --- | --- |
+| 程序检查 | 纯代码（`vk check`、`vk qa`） | 定义了 40 项，15 项已能跑、3 项部分能跑：第 0 秒开口、首帧黑屏、空屏、画面卡住、字太多、安全区、多音字读音、断句、语速；其余写好了阈值，脚本陆续补 |
+| 逐条核对 | 模型判、人抽查 | 按这期稿子列知识点清单，逐条看讲到没有、讲对没有、演出来没有；另一个模型只看成片做 8–15 道选择题 |
+| 审看 | 人 / 模型 | 开头抓力、大白话、画面、故事性、声音，用来找问题，不定生死 |
+
+完整清单：[06-checklist.md](skills/vibe-video-pipeline/references/06-checklist.md)。三层结构参考了论文 [VibeVideoBench](https://arxiv.org/abs/2610.35864)，条文按我们的生产经验重写。画面是 HTML 动效，每一帧都能重算，改一句话只重渲那一段，拼接处逐帧比对。
 
 ---
 
-## 自动检查
+## 给做工具的人：5 个判断
 
-每条片子在给你看之前，会先过一遍自动检查，没过的自己修：
+> 写给做 AI 视频工具、做模型、或在看这条赛道的人。这条流水线为什么拆成 7 道、哪几步非要人拍板，本身就是一份「模型现在哪里还不行」的清单。都是一个人做内容时的实测和观察，归类是作者自己做的，没有做统计检验，当线索用，不当结论；每条附仓库里的出处，可以自己核。
 
-<p align="center"><img src="docs/media/anim/gate.gif" width="800" alt="自动检查：第 0 秒没开口、空屏一帧，都会被拦下"></p>
+**1. 难的是「讲什么」，不是「画出来」。**
+回看人给的修改意见，大头落在定主线和讲什么，其次是视觉；格式、事实、做坏、配音读错这几类只占一成多，本该由工具在给人看之前清掉。
+→ 所以人只在选题、主线、画风上拍板，查错尽量写成脚本。**缺口：** 帮人想清楚「这期讲什么、给谁看」的工具，比更好看的画面更稀缺。
+<sub>出处：[docs/自媒体运营经验.md](docs/自媒体运营经验.md) 第 31 条</sub>
 
-<details>
-<summary>检查分三层（点开看）</summary>
+**2. 规则塞进生成提示，片子反而变差。**
+把一长串规则放进写稿、做画面的提示里，agent 会把新要求理解成「在旧版上换皮」，连续几轮做出同一个样子。
+→ 所以生成时只给主线、每幕要让观众看懂什么、规格；规则只在验收时用。**缺口：** 能守住一长串约束、又不把产出收敛成一个样子的生成。
+<sub>出处：[06-checklist.md](skills/vibe-video-pipeline/references/06-checklist.md) 开头「它只用于验收」</sub>
 
-- **程序检查**（`vk check`、`vk qa`）：纯代码就能判，比如第 0 秒有没有开口、有没有空屏和画面卡住不动、同屏字是不是太多、字有没有跑出屏幕边缘、音量是不是合适。
-- **逐条核对**（agent 按 checklist 第二部分做，没有单独命令）：按这期的稿子列一份知识点清单，逐条看「讲到没有、讲对没有、演出来没有」；再让另一个模型只看成片做几道选择题，答不上来的就是没讲清楚。
-- **质量打分**（agent 按 checklist 第三部分让模型打）：开头抓力、大白话、画面、故事性、声音，五项各打 1–5 分，用来找问题，不用来定生死。
+**3. 模型打分预测不了流量。**
+让模型扮观众，给出的质量分、完播和点赞概率，实测和线上数据基本无关，分数都挤在中间。它真正有用的是指出「第几句想划走、哪个词没听懂」。
+→ 所以 AI 观众试映只当镜子，不当评委；只信多个角色反复点名的句子。**缺口：** 和真实观众行为对得上的观众模拟。
+<sub>出处：[10-观众模拟.md](skills/vibe-video-pipeline/references/10-观众模拟.md) 第 6 节</sub>
 
-完整清单：[06-checklist.md](skills/vibe-video-pipeline/references/06-checklist.md)。三层结构参考了论文 [VibeVideoBench](https://arxiv.org/abs/2610.35864)，条文是按我们的生产经验重写的。
+**4. 视觉模型还看不懂「动」。**
+看静帧会把左右方位看反，数不对是第几句，看不到动效就脑补「它会怎么动」。动效好不好，目前只能人看预览。
+→ 所以每张图前标好句号和字幕再给模型；动效验收留给人。**缺口：** 能看懂动效时序、判断「这一下动得对不对」的视频理解。
+<sub>出处：[10-观众模拟.md](skills/vibe-video-pipeline/references/10-观众模拟.md) 第 5 节「已知会误判的地方」</sub>
 
-</details>
+**5. 能写成代码的，就别交给模型判。**
+64 条验收里，40 条是纯代码就能判的硬项，其中 15 条已经能跑、3 条部分能跑，22 条写好了阈值、脚本待补。画面是 HTML 动效，每一帧都能重算，所以改一句只重渲那一段。
+→ 所以先跑程序检查清零，再花模型和人的注意力。我们选 HTML 动效而不是视频生成，一个原因就是可重算、可局部改。**缺口：** 可复现、能局部修改的视频生成；以及把剩下 22 条检查做成通用工具。
+<sub>出处：[06-checklist.md](skills/vibe-video-pipeline/references/06-checklist.md) 第一部分（A01–A40，每条标了已有 / 待实现）、[07-毛病对照表.md](skills/vibe-video-pipeline/references/07-毛病对照表.md)</sub>
 
-<details>
-<summary>改一句话不用重渲整片（点开看）</summary>
+| 交给模型 | 交给代码 | 留给人 |
+| --- | --- | --- |
+| 写稿、改稿<br>写 HTML 动效<br>配音、配乐、封面、文案<br>扮观众挑毛病 | 开口时间、首帧黑屏<br>空屏、卡住、字太多<br>读音、断句、语速<br>局部重渲、拼接比对 | 选题和主线<br>画风三选一<br>动效看着顺不顺<br>最后点「发布」 |
 
-<p align="center"><img src="docs/media/anim/partial-render.gif" width="800" alt="分段渲染"></p>
-
-画面是 HTML 动效，每一帧都是算出来的，改了哪一段就只重渲那一段，拼回去后在拼接处抽帧比对，确认没有跳帧。
-
-</details>
-
-
-更多做知识类短视频的通用经验（平台怎么分流量、怎么选题、看什么数据）：[`docs/自媒体运营经验.md`](docs/自媒体运营经验.md)。
+在做相关产品、模型或投资？每一步的输入输出都是公开的文件格式，欢迎[开 Issue](https://github.com/ManagerZhang10/vibe-video-pipeline/issues) 交流。
 
 ---
 
 ## 常见问题
 
-**不会写代码能用吗？** 能。代码是 agent 写的，你只在 7 道工序的交付处看和拍板。但你需要会装 Claude Code 或 Codex，[上手指南](docs/上手指南.md)里有逐步说明。
+<details>
+<summary><b>不会写代码能用吗？</b></summary>
 
-**要花多少钱？** 本仓库免费。你需要一个能用 Claude Code 或 Codex 的订阅；默认配音免费。声音克隆、对口型是可选的付费服务。
+能。代码是 agent 写的，你只在 7 道工序的交付处看和拍板。需要会装 Claude Code 或 Codex，[上手指南](docs/上手指南.md)里有逐步说明。
+</details>
 
-**只能做 AI 题材吗？** 不是。上面就有历史、财经、心理的样片；流程和检查对任何知识讲解都适用。
+<details>
+<summary><b>只能做 AI 题材吗？</b></summary>
 
-**片子能直接发吗？** 能。成片、封面、标题、文案都会给你；发布这一步留给你自己。
+不是。上面就有历史、财经、心理的样片；流程和检查对任何知识讲解都适用。不太适合的是纯实拍、Vlog、街采，以及要逐帧手工精修特效的商业片。
+</details>
+
+<details>
+<summary><b>和一句话出片的 AI 视频工具有什么区别？</b></summary>
+
+一句话出片一次生成整条，不对只能整条重来。这里每道工序单独交付、单独把关，问题在最便宜的一步就被拦下；画面是按这期内容现写的 HTML 动效，不是套固定模板。配色、字体、字幕、片头片尾都是配置项。
+</details>
+
+<details>
+<summary><b>片子能直接发吗？</b></summary>
+
+能。成片、封面、标题、文案都会给你；发布这一步留给你自己。更多做知识类短视频的通用经验（平台怎么分流量、怎么选题、看什么数据）：[docs/自媒体运营经验.md](docs/自媒体运营经验.md)。
+</details>
 
 ---
 
-## 许可
+<div align="center">
 
-代码与文档：MIT。样片中的论文插图、模型演示片段版权归原作者，仅作展示。
+觉得有用就点右上角 ⭐ **Star**，能让更多做知识内容的人看到它。
 
-作者：张指导
+[官网](https://managerzhang10.github.io/vibe-video-pipeline/) · [English](https://managerzhang10.github.io/vibe-video-pipeline/en/) · [抖音 / 小红书：张指导 大模型笔记](https://www.douyin.com/user/MS4wLjABAAAAgw1syzYP78LpwSXBc0uJh84JMedDXa-ed-53SY_4VNBiK0lTimJR2qkebh0M-2km)
+
+<sub>代码与文档 MIT。样片中的论文插图、模型演示片段版权归原作者，仅作展示。作者：张指导</sub>
+
+</div>

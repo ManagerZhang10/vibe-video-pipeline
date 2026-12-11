@@ -127,7 +127,7 @@
   </div>
   <div class="q">
     <div class="layers">
-      <div class="layer"><b>程序检查<em>40 项，18 项已能跑</em></b><p>纯代码，不用模型：第 0 秒开口、首帧黑屏、空屏、画面卡住、字太多、安全区、多音字读音、断句、语速。其余写好了阈值，脚本陆续补。</p></div>
+      <div class="layer"><b>程序检查<em>40 项，15 项已能跑</em></b><p>纯代码，不用模型：第 0 秒开口、首帧黑屏、空屏、画面卡住、字太多、安全区、多音字读音、断句、语速。其余写好了阈值，脚本陆续补。</p></div>
       <div class="layer"><b>逐条核对<em>按这期稿子生成</em></b><p>把这期的知识点列成清单，逐条看「讲到没有、讲对没有、演出来没有」。再让另一个模型只看成片做 8～15 道选择题，答不上来就是没讲清。</p></div>
       <div class="layer"><b>人工 / 模型审看<em>24 项</em></b><p>开头抓不抓人、大白话、画面、故事性、声音。用来找问题，不用来定生死。</p></div>
     </div>
@@ -181,14 +181,14 @@ ln -s "$PWD/vibe-video-pipeline/skills/vibe-video-pipeline" ~/.claude/skills/vib
       <h2>做下来，我们对 agent 做视频的 5 个判断</h2>
       <p class="sub">这条流水线为什么拆成 7 道、哪几步非要人拍板，本身就是一份「模型现在哪里还不行」的清单。下面每条都标了仓库里的出处，可以自己去核。</p>
     </div>
-    <p class="aside">都是一个人做内容时的实测和观察，样本不大，当线索用，不当结论。</p>
+    <p class="aside">都是一个人做内容时的实测和观察，归类是作者自己做的，没做统计检验，当线索用，不当结论。</p>
   </div>
   <div class="finds">
     <div class="find"><span class="num">01</span><h3>难的是「讲什么」，不是「画出来」</h3><p>回看人给的修改意见，大头落在定主线和讲什么，其次是视觉；格式、事实、做坏、配音读错这几类只占一成多，本来就该由工具在给人看之前清掉。</p><p class="so"><b>所以</b>人只在选题、主线、画风上拍板，查错尽量写成脚本。</p><p class="op"><b>缺口</b>帮人想清楚「这期讲什么、给谁看」的工具，比更好看的画面更稀缺。</p><span class="src">出处：<a href="https://github.com/ManagerZhang10/vibe-video-pipeline/blob/main/docs/自媒体运营经验.md">docs/自媒体运营经验.md</a> 第 31 条</span></div>
     <div class="find"><span class="num">02</span><h3>规则塞进生成提示，片子反而变差</h3><p>把一长串规则放进写稿、做画面的提示里，agent 会把新要求理解成「在旧版上换皮」，连续几轮做出同一个样子。</p><p class="so"><b>所以</b>生成时只给主线、每幕要让观众看懂什么、规格；规则只在验收时用。</p><p class="op"><b>缺口</b>能同时守住一长串约束、又不把产出收敛成一个样子的生成。</p><span class="src">出处：<a href="https://github.com/ManagerZhang10/vibe-video-pipeline/blob/main/skills/vibe-video-pipeline/references/06-checklist.md">06-checklist.md</a> 开头「它只用于验收」</span></div>
     <div class="find"><span class="num">03</span><h3>模型打分预测不了流量</h3><p>让模型扮观众，给出的质量分、完播和点赞概率，实测和线上数据基本无关，分数都挤在中间。它真正有用的是指出「第几句想划走、哪个词没听懂」。</p><p class="so"><b>所以</b>AI 观众试映只当镜子，不当评委；只信多个角色反复点名的句子。</p><p class="op"><b>缺口</b>和真实观众行为对得上的观众模拟。</p><span class="src">出处：<a href="https://github.com/ManagerZhang10/vibe-video-pipeline/blob/main/skills/vibe-video-pipeline/references/10-观众模拟.md">10-观众模拟.md</a> 第 6 节</span></div>
     <div class="find"><span class="num">04</span><h3>视觉模型还看不懂「动」</h3><p>看静帧会把左右方位看反，数不对是第几句，看不到动效就脑补「它会怎么动」。动效好不好，目前只能人看预览。</p><p class="so"><b>所以</b>每张图前标好句号和字幕再给模型；动效验收留给人。</p><p class="op"><b>缺口</b>能看懂动效时序、判断「这一下动得对不对」的视频理解。</p><span class="src">出处：<a href="https://github.com/ManagerZhang10/vibe-video-pipeline/blob/main/skills/vibe-video-pipeline/references/10-观众模拟.md">10-观众模拟.md</a> 第 5 节「已知会误判的地方」</span></div>
-    <div class="find wide"><span class="num">05</span><h3>能写成代码的，就别交给模型判</h3><p>64 条验收清单里，40 条是纯代码就能判的硬项（开口时间、空屏、卡住、字多、读音、语速…），其中 18 条已经能跑，22 条写好了阈值、脚本待补。画面是 HTML 动效，每一帧都能重算，所以改一句只重渲那一段，拼接处逐帧比对。</p><p class="so"><b>所以</b>先跑程序检查清零，再花模型和人的注意力。选 HTML 动效而不是视频生成，一个原因就是可重算、可局部改。</p><p class="op"><b>缺口</b>可复现、能局部修改的视频生成；以及把剩下 22 条检查做成通用工具。</p><span class="src">出处：<a href="https://github.com/ManagerZhang10/vibe-video-pipeline/blob/main/skills/vibe-video-pipeline/references/06-checklist.md">06-checklist.md</a> 第一部分（A01–A40，每条标了已有 / 待实现）、<a href="https://github.com/ManagerZhang10/vibe-video-pipeline/blob/main/skills/vibe-video-pipeline/references/07-毛病对照表.md">07-毛病对照表.md</a></span></div>
+    <div class="find wide"><span class="num">05</span><h3>能写成代码的，就别交给模型判</h3><p>64 条验收清单里，40 条是纯代码就能判的硬项（开口时间、空屏、卡住、字多、读音、语速…），其中 15 条已经能跑、3 条部分能跑，22 条写好了阈值、脚本待补。画面是 HTML 动效，每一帧都能重算，所以改一句只重渲那一段，拼接处逐帧比对。</p><p class="so"><b>所以</b>先跑程序检查清零，再花模型和人的注意力。我们选 HTML 动效而不是视频生成，一个原因就是可重算、可局部改。</p><p class="op"><b>缺口</b>可复现、能局部修改的视频生成；以及把剩下 22 条检查做成通用工具。</p><span class="src">出处：<a href="https://github.com/ManagerZhang10/vibe-video-pipeline/blob/main/skills/vibe-video-pipeline/references/06-checklist.md">06-checklist.md</a> 第一部分（A01–A40，每条标了已有 / 待实现）、<a href="https://github.com/ManagerZhang10/vibe-video-pipeline/blob/main/skills/vibe-video-pipeline/references/07-毛病对照表.md">07-毛病对照表.md</a></span></div>
   </div>
 
   <div class="split">
