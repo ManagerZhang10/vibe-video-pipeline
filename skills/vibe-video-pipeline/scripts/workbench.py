@@ -2,10 +2,10 @@
 
     vk pages workbench [项目]        # 其他 vk pages / vk preview 跑完会自动刷新它
 
-tab：概览（①）· 文案（②，可改）· 风格（③，三版并排、选这张）· 分镜（③，可写意见）· 试映（④）· 动效（⑥，嵌 preview.html）· 成片（⑦）。
+七步：素材、文案、风格、分镜（含可选试映）、动效（含配音）、封面、渲染。
 文案、风格、分镜、动效四个 tab 直接渲染在页里；概览、试映是只读报告，用 iframe srcdoc 嵌进来（仍是同一个文件、离线可开）；
 动效用 iframe 嵌同目录的 preview.html（体积大，不内联；点右边的句子会带 #t=秒 重载预览跳到那一句）。
-所有 tab 的改动（改稿、选风格、分镜意见、动效备注）汇总到右上角「复制给 Claude」：一段带 JSON 的文字，
+所有 tab 的改动（改稿、选风格、分镜意见、动效备注）汇总到右上角「复制意见」：一段带 JSON 的文字，
 `vk pages script --apply` 能直接吃（vk=script-desk 的 lines；风格选择等是额外字段，apply 会忽略）。
 改动存在浏览器本地（localStorage，按项目和稿子内容区分）。只做桌面端。
 """
@@ -47,8 +47,10 @@ textarea{resize:vertical}textarea:focus,input:focus{outline:2px solid #94A3B8;ba
 .dash{border-style:dashed}
 .meter{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .bar{flex:1;height:10px;border-radius:5px;background:#E6E2DB;overflow:hidden;display:flex}.bar i{display:block;height:100%;border-right:1px solid #fff}
-.tx{display:grid;grid-template-columns:36px 1fr 200px;gap:14px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.tx{display:grid;grid-template-columns:36px 210px 1fr 200px;gap:14px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc);border-radius:10px;padding:12px 14px;margin-bottom:8px}
 .tx textarea.t{font-size:19px;font-weight:500;line-height:1.5;min-height:46px}
+.tx .fr img,.tx .fr .ph{width:210px;aspect-ratio:3/4;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block;cursor:zoom-in}
+.tx .fr .ph{background:#ECE8E1;color:var(--mute);font-size:12px;display:flex;align-items:center;justify-content:center;cursor:default;text-align:center;padding:8px}
 .tx .side{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .tx .side button{font-size:12px;padding:1px 8px}
 .chg{color:#B45309;font-weight:700}.was{font-size:13px;color:var(--mute);margin-top:4px}
@@ -96,26 +98,35 @@ iframe.doc{width:100%;border:0;background:#F6F4EF;border-radius:10px;min-height:
 .vc select{font-size:13px}
 """
 
+EXTRA_CSS = """
+.hd{gap:12px;max-width:1550px}.hd select,details{border:1px solid var(--line);border-radius:8px;background:white;color:inherit;font:inherit;padding:8px}
+.hd select{font-size:13px;max-width:170px}.tab{padding:0 9px;white-space:nowrap;font-size:14px}.hd h1{max-width:170px}
+details{padding:14px;margin:12px 0}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:14px}
+@media(max-width:1250px){.hd{padding:0 12px;gap:7px}.sum{display:none}.tab{padding:0 6px}.hd h1{max-width:120px}}
+"""
+
 BODY = """
 <header><div class="hd">
   <h1 id="ttl"></h1>
   <nav class="tabs" id="tabs"></nav>
   <div class="sum" id="sum"></div>
   <span class="st" id="st"></span><button id="rf" hidden>刷新看看</button>
-  <button id="copy" class="pri">复制给 Claude</button>
+  <select id="target" aria-label="收件助手"><option value="gpt-6.3-astra">GPT-6.3 Astra · Codex</option><option value="claude">Claude Code</option></select>
+  <button id="copy" class="pri">复制意见</button>
 </div></header>
 <main>
   <section class="pane" id="p-overview"></section>
   <section class="pane" id="p-text">
-    <p class="tip">一句一行。直接在框里改口播、写「这一屏大致画什么」和给 Claude 的备注；改过的句子标「改过」，可以「用回原稿」。时长按配音实测语速估，配音后以真实时长为准。</p>
+    <p class="tip">一句一行。直接在框里改口播、写「这一屏大致画什么」和给助手 的备注；改过的句子标「改过」，可以「用回原稿」。时长按配音实测语速估，配音后以真实时长为准。</p>
     <div class="meter"><b id="tot"></b><div class="bar" id="bar"></div><span id="cnt" style="font-size:13px;color:var(--mute)"></span></div>
     <div id="l-text"></div><button id="add" style="margin-top:6px">+ 在最后加一句</button>
   </section>
   <section class="pane" id="p-styles"><div id="l-styles"></div></section>
-  <section class="pane" id="p-sb"><div id="l-sb"></div></section>
-  <section class="pane" id="p-panel"></section>
-  <section class="pane" id="p-mv"><div id="l-mv"></div></section>
-  <section class="pane" id="p-voice"><div id="l-voice"></div></section>
+  <section class="pane" id="p-sb"><div id="l-sb"></div>
+    <details id="panel-more" hidden><summary>查看观众试映</summary><div id="p-panel"></div></details></section>
+  <section class="pane" id="p-mv"><details id="voice-more"><summary>配音与停顿</summary><div id="l-voice"></div></details>
+    <div id="l-mv"></div></section>
+  <section class="pane" id="p-cover"></section>
   <section class="pane" id="p-final"></section>
 </main>
 <div class="lbx" id="lbx"><img id="lbi" alt=""></div><div class="toast" id="toast"></div>
@@ -139,7 +150,12 @@ const scol = id => pal[Math.max(0, D.scenes.findIndex(s => s.id === id)) % pal.l
 const miss = (name, cmd) => `<div class="miss"><b>${name}：还没到这一步</b><p>命令是 <code>${esc(cmd)}</code></p></div>`;
 
 /* ---------- tabs ---------- */
+$("#target").value = S.target === "claude" ? "claude" : "gpt-6.3-astra";
+$("#target").onchange = () => {S.target=$("#target").value; save();};
 const lazy = {};
+$("#panel-more").hidden = !D.docs.panel;
+$("#panel-more").ontoggle = () => { if ($("#panel-more").open) showDoc("panel"); };
+$("#voice-more").ontoggle = () => { if ($("#voice-more").open) renderVoice(); };
 function tab(name) {
   S.tab = name; save();
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.k === name));
@@ -147,11 +163,14 @@ function tab(name) {
   if (name === "sb") renderSB();
   if (name === "styles") renderStyles();
   if (name === "mv") renderMV();
-  if (name === "voice") renderVoice();
+  if (name !== "mv") vStop();
+  showDoc(name);
+}
+function showDoc(name) {
   if (!lazy[name] && D.docs[name] != null) { lazy[name] = 1; const f = document.createElement("iframe"); f.className = "doc"; f.srcdoc = D.docs[name];
     f.onload = () => { try { f.style.height = f.contentDocument.documentElement.scrollHeight + 24 + "px"; } catch (e) {} };
     $("#p-" + name).appendChild(f); }
-  if (D.docs[name] == null && ["overview", "panel", "final"].includes(name) && !lazy[name]) { lazy[name] = 1; $("#p-" + name).innerHTML = miss(D.tabs.find(t => t.k === name).n, D.tabs.find(t => t.k === name).c); }
+  if (D.docs[name] == null && ["overview", "cover", "final"].includes(name) && !lazy[name]) { lazy[name] = 1; $("#p-" + name).innerHTML = miss(D.tabs.find(t => t.k === name).n, D.tabs.find(t => t.k === name).c); }
 }
 $("#tabs").innerHTML = D.tabs.map(t => `<button class="tab${t.ok ? "" : " off"}" data-k="${t.k}">${esc(t.n)}<b id="n-${t.k}" hidden></b></button>`).join("");
 $("#tabs").onclick = e => { const b = e.target.closest(".tab"); if (b) tab(b.dataset.k); };
@@ -174,11 +193,13 @@ function meter() {
 function renderText() {
   $("#l-text").innerHTML = S.rows.map((r, i) => {
     const o = orig(r), opts = D.scenes.map(s => `<option value="${esc(s.id)}"${s.id === r.scene ? " selected" : ""}>${esc(s.name)}</option>`).join("");
+    const im = r.from && D.frames[r.from];
     return `<div class="tx" data-i="${i}"><div class="num">${i + 1}</div>
+      <div class="fr">${im ? `<img src="${im}" alt="第 ${r.from} 句画面">` : `<div class="ph">${r.from ? "这句还没截图<br>vk pages storyboard --all" : "新加的句子<br>还没有画面"}</div>`}</div>
       <div><textarea class="t" rows="2" data-k="text">${esc(r.text)}</textarea>
         ${o && o.text !== r.text ? `<div class="was">原稿：<s>${esc(o.text)}</s></div>` : ""}
-        <div class="two"><div><label>这一屏大致画什么（分镜照它做）</label><textarea class="dash" rows="2" data-k="shot">${esc(r.shot)}</textarea></div>
-          <div><label>备注（只给 Claude 看，不上屏）</label><textarea class="dash" rows="2" data-k="note">${esc(r.note)}</textarea></div></div></div>
+        <div class="two"><div><label>这一屏大致画什么（助手照它做画面）</label><textarea class="dash" rows="2" data-k="shot">${esc(r.shot)}</textarea></div>
+          <div><label>备注给助手（补资料、补数据、哪里要改；不上屏）</label><textarea class="dash" rows="2" data-k="note">${esc(r.note)}</textarea></div></div></div>
       <div class="side"><select data-k="scene">${opts}</select><div><span class="st"></span> · 约 <b class="es"></b> 秒</div>
         <div>${o ? '<button data-a="back">用回原稿</button> ' : ""}<button data-a="ins">下面加一句</button> <button data-a="del">删掉</button></div></div></div>`;
   }).join(""); meter(); badges();
@@ -186,6 +207,7 @@ function renderText() {
 $("#l-text").addEventListener("input", e => { const k = e.target.dataset.k; if (!k || k === "scene") return; S.rows[+e.target.closest(".tx").dataset.i][k] = e.target.value; save(); meter(); });
 $("#l-text").addEventListener("change", e => { if (e.target.dataset.k === "scene") { S.rows[+e.target.closest(".tx").dataset.i].scene = e.target.value; save(); meter(); } });
 $("#l-text").addEventListener("click", e => {
+  if (e.target.tagName === "IMG") return lb(e.target.src);
   const a = e.target.dataset.a; if (!a) return; const i = +e.target.closest(".tx").dataset.i, r = S.rows[i];
   if (a === "back") S.rows[i] = {...orig(r)};
   if (a === "ins") S.rows.splice(i + 1, 0, {from: null, scene: r.scene, text: "", shot: "", note: ""});
@@ -245,7 +267,7 @@ function renderMV() {
   $("#l-mv").innerHTML = `<div class="mvw"><iframe class="pv" id="pvf" allow="autoplay *; fullscreen *" src="${D.preview}"></iframe>
     <div><p class="tip">左边是整片动效预览（无声，点一下预览获得焦点后：空格播放、← → 快进退 5 秒）。点下面的句子会重载预览并跳到那一句。看到哪不对就在下面记一条。</p>
       <div class="lines" id="ln">${D.rows.map((r, i) => `<div class="ln" data-t="${r.t}" data-i="${i}"><span>${fmt(r.t)}</span><div>${esc(r.text)}</div></div>`).join("")}</div>
-      <div class="mnote"><div class="row"><input type="text" class="tm" id="mvt" value="0:00.0" title="时刻"><input type="text" id="mvin" placeholder="看到哪不对，在这写，回车记下"><button id="mvadd">记下</button></div><ul id="mvlist"></ul></div>${live ? '<p class="tip" style="margin-top:10px">Claude 改完画面后：<button id="rb">重建预览</button> <span id="rbs"></span></p>' : ""}</div></div>`;
+      <div class="mnote"><div class="row"><input type="text" class="tm" id="mvt" value="0:00.0" title="时刻"><input type="text" id="mvin" placeholder="看到哪不对，在这写，回车记下"><button id="mvadd">记下</button></div><ul id="mvlist"></ul></div>${live ? '<p class="tip" style="margin-top:10px">助手 改完画面后：<button id="rb">重建预览</button> <span id="rbs"></span></p>' : ""}</div></div>`;
   const f = $("#pvf"); f.onload = () => { try { f.contentWindow.focus(); } catch (e) {} };
   $("#ln").onclick = e => { const l = e.target.closest(".ln"); if (!l) return; mvT = +l.dataset.t; $("#mvt").value = fmt(mvT);
     document.querySelectorAll(".ln").forEach(x => x.classList.toggle("now", x === l)); jump(f, mvT); };
@@ -277,9 +299,9 @@ function vPlayAt(i, chain) {
   au.play().catch(() => vStop());
 }
 function renderVoice() {
-  if (!D.voice || !D.voice.some(r => r.src)) { $("#l-voice").innerHTML = miss("配音", D.tabs.find(t => t.k === "voice").c); return; }
+  if (!D.voice || !D.voice.some(r => r.src)) { $("#l-voice").innerHTML = miss("配音", "动效定稿后按需运行 vk voice，刷新工作台"); return; }
   const emo = v => EMO.map(([k, n]) => `<option value="${k}"${v === k ? " selected" : ""}>${n}</option>`).join("");
-  $("#l-voice").innerHTML = `<p class="tip">只听声音。试听的是加过人声后期（提亮、压缩）的版本，和成片里一样。默认值就是配音 skill 现在的配法：<b>1.00× = skill 定的语速</b>（不是 MiniMax 直出），停顿是 skill 排的（句间约 0.6 秒、换章节约 1 秒）；拖动是在这个基础上快一点或慢一点。点哪句的 ▶ 就从哪句开始，按下面设的间隔一直往下播（顶上的开关关掉就只播一句）。<b>语速</b>和<b>间隔</b>拖完马上就能听到（重做时在本机处理，不花钱）；<b>音调</b>和<b>情绪</b>要重配才听得到，每句约 $0.003。哪句听着别扭也可以直接写在句子下面。调好点右上角「发给 Claude」。</p>
+  $("#l-voice").innerHTML = `<p class="tip">只听声音。试听的是加过人声后期（提亮、压缩）的版本，和成片里一样。默认值就是配音 skill 现在的配法：<b>1.00× = skill 定的语速</b>（不是 MiniMax 直出），停顿是 skill 排的（句间约 0.6 秒、换章节约 1 秒）；拖动是在这个基础上快一点或慢一点。点哪句的 ▶ 就从哪句开始，按下面设的间隔一直往下播（顶上的开关关掉就只播一句）。<b>语速</b>和<b>间隔</b>拖完马上就能听到（重做时在本机处理，不花钱）；<b>音调</b>和<b>情绪</b>要重配才听得到，每句约 $0.003。哪句听着别扭也可以直接写在句子下面。调好点右上角「发给助手」。</p>
     <div class="vtop"><button id="vchain" class="pri">▶ 从头连播</button>
       <label><input type="checkbox" id="vauto" ${S.vauto === false ? "" : "checked"}> 点 ▶ 后接着往下播（听句间停顿）</label>
       <label>整体语速 <input type="range" id="vall" min="0.8" max="1.3" step="0.02" value="1"><b id="valln">1.00×</b></label>
@@ -321,13 +343,13 @@ $("#l-voice").addEventListener("click", e => {
 function badges() {
   const nt = S.rows.filter(changed).length, np = Object.keys(S.picks).length + (S.pickAll ? 1 : 0), ns = Object.values(S.snote).filter(x => (x||"").trim()).length;
   const set = (k, n) => { const b = $("#n-" + k); if (b) { b.hidden = !n; b.textContent = n; } };
-  set("text", nt); set("styles", np); set("sb", ns); set("mv", S.mv.length);
+  set("text", nt); set("styles", np); set("sb", ns); set("mv", S.mv.length + (D.voice || []).filter(vchanged).length);
   set("voice", (D.voice || []).filter(vchanged).length);
   if (D.styles && !np) { const b = $("#n-styles"); b.hidden = false; b.textContent = "待选"; }
 }
 function outJ() {
   const lines = S.rows.filter(r => r.text.trim()).map(r => ({from: r.from, scene: r.scene, text: r.text.trim(), shot: (r.shot || "").trim(), note: (r.note || "").trim()}));
-  const j = {vk: "script-desk", project: D.project, lines};
+  const j = {vk: "script-desk", target: $("#target").value, stage: S.tab, project: D.project, lines};
   if (D.styles) j.style_pick = {overall: S.pickAll, per_line: S.picks, mix: (S.mix || "").trim()};
   const sn = Object.fromEntries(Object.entries(S.snote).filter(([, v]) => (v || "").trim()).map(([k, v]) => [k, v.trim()]));
   if (Object.keys(sn).length) j.storyboard_notes = sn;
@@ -348,12 +370,13 @@ function out() {
 function toast(s) { const t = $("#toast"); t.textContent = s; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1800); }
 let live = false, pollT = null;
 const setSt = (t, c) => { const e = $("#st"); e.textContent = t; e.className = "st " + (c || ""); e.title = t; };
-function setMode() { live = true; if ($("#pvf")) { $("#l-mv").innerHTML = ""; renderMV(); } $("#copy").textContent = "发给 Claude"; if (S.sent && !S.sent.done) { setSt("已送达 · 等 Claude 处理", "ok"); poll(); } }
+function setMode() { live = true; if ($("#pvf")) { $("#l-mv").innerHTML = ""; renderMV(); } $("#copy").textContent = "提交意见"; if (S.sent && !S.sent.done) { setSt("已入箱 · 待读取", "ok"); poll(); } }
 function poll() {
   clearInterval(pollT);
   pollT = setInterval(async () => {
-    try { const r = await (await fetch("/api/reply", {cache: "no-store"})).json();
-      if (r.at && S.sent && r.at >= S.sent.at) { clearInterval(pollT); S.sent.done = 1; save(); setSt("Claude：" + (r.text || "已处理"), "ok"); $("#rf").hidden = false; }
+    try { const r = await (await fetch("/api/reply/"+S.sent.id, {cache: "no-store"})).json();
+      if (r.status==="read") setSt("已读 · 等回执", "ok");
+      if (r.at && S.sent && r.id===S.sent.id) { clearInterval(pollT); S.sent.done = 1; save(); setSt("助手：" + (r.text || "已处理"), "ok"); $("#rf").hidden = false; }
     } catch (e) {}
   }, 2000);
 }
@@ -364,13 +387,13 @@ $("#copy").onclick = async () => {
     try {
       const r = await (await fetch("/api/send", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(outJ())})).json();
       if (!r.ok) throw new Error(r.error || "失败");
-      S.sent = {id: r.id, at: r.at}; save(); $("#rf").hidden = true; setSt("已送达 · 等 Claude 处理", "ok"); toast("已送达，Claude 收到后会处理"); poll();
+      S.sent = {id: r.id, at: r.at}; save(); $("#rf").hidden = true; setSt("已入箱 · 待读取", "ok"); toast("已写入本地收件箱，未启动模型"); poll();
     } catch (e) { setSt("没送出去：" + e.message + "（服务停了？可以刷新页面改用复制）", "err"); }
     return;
   }
   const txt = out();
-  try { await navigator.clipboard.writeText(txt); toast("已复制，粘回对话给 Claude"); }
-  catch (e) { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("已复制，粘回对话给 Claude"); }
+  try { await navigator.clipboard.writeText(txt); toast("已复制，粘回对话给助手"); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("已复制，粘回对话给助手"); }
 };
 renderText();
 tab(D.tabs.some(t => t.k === S.tab) ? S.tab : D.tabs.find(t => t.k === D.latest) ? D.latest : "text");
@@ -380,7 +403,7 @@ tab(D.tabs.some(t => t.k === S.tab) ? S.tab : D.tabs.find(t => t.k === D.latest)
 def build_page(data, title):
     j = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     return (f'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>工作台 · {E(title)}</title>'
-            f'<style>{CSS}</style></head><body>{BODY}<script>const D = {j};{JS}</script></body></html>\n')
+            f'<style>{CSS}{EXTRA_CSS}</style></head><body>{BODY}<script>const D = {j};{JS}</script></body></html>\n')
 
 
 def make_key(proj, rows):

@@ -5,7 +5,7 @@
 ### 说一句选题，AI 做出一条讲得清的知识视频
 
 跟 Claude Code 或 Codex 说「做一条讲 ××× 的视频」，它按 **7 道工序**做到出片。<br>
-每道工序交一个页面给你看，**你点头才往下走**。不用剪辑软件，也不用视频生成模型。
+在工作台里改口播、选风格、标注画面和试听配音。**支持 [GPT-6.3 Astra](#web-工作台与-gpt-63-astra)**。
 
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![stars](https://img.shields.io/github/stars/ManagerZhang10/vibe-video-pipeline?style=social)](https://github.com/ManagerZhang10/vibe-video-pipeline) [![Claude Code](https://img.shields.io/badge/Claude_Code-skill-d97757)](#两分钟装好) [![Codex](https://img.shields.io/badge/Codex-skill-111)](#两分钟装好)
 
@@ -17,7 +17,7 @@
 
 | 🎬 **想自己做视频** | 🔧 **在做 AI 视频工具 / 看这条赛道** |
 | :--- | :--- |
-| [样片](#样片) · [一条要花多少](#做一条要什么) · [7 道工序](#7-道工序你只在关键处拍板) · [**两分钟装好**](#两分钟装好) | [做下来，我们对 agent 做视频的 5 个判断](#给做工具的人5-个判断) |
+| [样片](#样片) · [一条要花多少](#做一条要什么) · [七步出片](#七步出片) · [打开工作台](#web-工作台与-gpt-63-astra) · [**两分钟装好**](#两分钟装好) | [做下来，我们对 agent 做视频的 5 个判断](#给做工具的人5-个判断) |
 
 </div>
 
@@ -47,21 +47,21 @@
 
 | ⏱ 约 1 小时 | ✅ 7 次点头 | 💰 订阅之外默认 0 元 | 💻 Mac / Linux |
 | :--- | :--- | :--- | :--- |
-| 大部分时间 agent 自己跑，你只在交付处看 | 每道工序交一个页面，你说「可以」才往下 | 配音默认用免费机器声；声音克隆、对口型可选，按用量付费 | Windows 用 WSL；要一个能用 Claude Code 或 Codex 的订阅 |
+| 大部分时间 agent 自己跑，你只在交付处看 | 在同一个工作台逐步确认，也可以只改其中一步 | 配音默认用免费机器声；声音克隆、对口型可选，按用量付费 | Windows 用 WSL；要一个能用 Claude Code 或 Codex 的订阅 |
 
-## 7 道工序：你只在关键处拍板
+## 七步出片
 
-「一句话出片」一次生成整条，哪里不对只能整条重来。这里反过来：**改稿最便宜，改画面次之，重新配音最贵**，所以先把讲什么定死，再动画面，最后才配音渲染。
+用同一段开场白比较画风，选定后再做整片。已有稿子或成片时，可以直接从需要修改的步骤开始。
 
-| | 工序 | 它做什么 | 你要做的 |
+| | 工序 | 工作台展示的内容 | 你来确认 |
 | :---: | --- | --- | --- |
-| ① | 选题判断 | 讲什么、给谁看、值不值得做 | **定：做不做** |
-| ② | 审稿定主线 | 一句话主线；每个数字都要在事实表里找得到出处 | **定：主线和稿子** |
-| ③ | 分镜 | 三版风格并排，选一版再出关键帧 | **定：画风** |
-| ④ | 观众试映 | 几个 AI 各扮一类观众，标出哪句想划走、哪里没听懂 | 看被点名的句子 |
-| ⑤ | 开头动效 | 第 0 秒开口，5 秒内摆出问题 | 看前 5 秒 |
-| ⑥ | 整片动效 | 网页里直接播，满意了才渲染 | 看整片预览 |
-| ⑦ | 配音出片 | 配音、配乐、封面、文案；另一个模型只看成片做选择题，答不上来就是没讲清 | 拿成片 |
+| ① | 收集素材 | 原始资料、图片、事实和出处 | 讲什么，讲给谁听 |
+| ② | 写文案 | 逐句口播和画面说明 | 主线是否清晰，数字有没有出处 |
+| ③ | 定风格 | 同一段开场的不同构图和动效示例 | 选定画风 |
+| ④ | 分镜 | 对照口播看真实关键帧，可选观众试映 | 在具体镜头上标出没讲清的地方 |
+| ⑤ | 动效 | 开头 5 秒、整片预览、配音与停顿 | 画面节奏、发音和声画同步 |
+| ⑥ | 封面 | 横竖两版封面、标题、正文和话题 | 两种裁切下是否清晰，文案是否准确 |
+| ⑦ | 渲染 | 母版、混音后的成片和验收结果 | 核对成片，决定是否发布 |
 
 <table>
 <tr>
@@ -70,11 +70,9 @@
 </tr>
 <tr>
 <td><b>选题概览页（①②）</b><br>一屏看完主线、观众、事实和出处、每幕多长</td>
-<td><b>分镜页（③）</b><br>每句口播配一张真实画面，哪里不对直接说「第几句」</td>
+<td><b>分镜页（④）</b><br>每句口播配一张真实画面，哪里不对直接说「第几句」</td>
 </tr>
 </table>
-
-所有页面收在项目的工作台 `workbench.html` 里（单文件、离线可开），改动汇总成一键「复制给 Claude」。
 
 ## 两分钟装好
 
@@ -93,7 +91,7 @@
 **推荐：让 AI 帮你装。** 把下面这句话复制给 Claude Code 或 Codex：
 
 ```text
-从 https://github.com/ManagerZhang10/vibe-video-pipeline 安装 vibe-video-pipeline 这个 skill，装好后运行 vk doctor 告诉我还缺什么，并帮我补齐。
+克隆完整仓库 https://github.com/ManagerZhang10/vibe-video-pipeline ，保留 studio 目录，安装 vibe-video-pipeline 这个 skill。运行仓库里的 vk doctor 告诉我还缺什么，并帮我补齐。
 ```
 
 装好后跟它说：**「做一条讲 ××× 的知识视频」**。完全没用过命令行？照着 [上手指南](docs/上手指南.md) 一步步来，Mac 和 Windows 各一套。
@@ -103,8 +101,11 @@
 
 ```bash
 git clone https://github.com/ManagerZhang10/vibe-video-pipeline.git
-ln -s "$PWD/vibe-video-pipeline/skills/vibe-video-pipeline" ~/.claude/skills/vibe-video-pipeline
-./vibe-video-pipeline/skills/vibe-video-pipeline/scripts/vk doctor   # 看还缺什么
+cd vibe-video-pipeline
+mkdir -p .agents/skills .claude/skills
+ln -s ../../skills/vibe-video-pipeline .agents/skills/vibe-video-pipeline  # Codex
+ln -s ../../skills/vibe-video-pipeline .claude/skills/vibe-video-pipeline  # Claude Code
+./skills/vibe-video-pipeline/scripts/vk doctor   # 看还缺什么
 ```
 
 需要 Node 22+、Python 3.10+、ffmpeg，缺了 `vk doctor` 会告诉你。
@@ -132,6 +133,28 @@ ln -s "$PWD/vibe-video-pipeline/skills/vibe-video-pipeline" ~/.claude/skills/vib
 
 </details>
 
+## Web 工作台与 GPT-6.3 Astra
+
+在完整仓库根目录运行以下命令。作品放在独立目录，已有项目也可以直接指定其父目录。
+
+```bash
+mkdir -p "$HOME/VibeProjects"
+python3 skills/vibe-video-pipeline/scripts/vk studio --root "$HOME/VibeProjects"
+```
+
+打开 [本机工作台](http://127.0.0.1:8760/)，选择视频或新建草稿。意见按作品存入本机收件箱。点「复制交接指令」发给当前助手，或由在等消息的助手读取。状态会区分已入箱、已读和已回复。网页点击不触发后台推理、付费生成或发布。
+
+- 用 Codex 创作时选择 **GPT-6.3 Astra**，CLI 模型标识为 `gpt-6.3-astra`。需要账号有该模型访问权限。切换网页收件助手不会切换已运行的模型。Claude Code 与原有兼容接口仍可用。
+- 在已安装并登录的 Codex CLI 上，可对口播和截图做试映。先用 `--dry-run` 看输入，去掉后才会消耗账户额度。详见[试映说明](skills/vibe-video-pipeline/references/10-观众模拟.md)。
+- 只看一期时用 `vk pages workbench <项目>`，可离线打开生成的 `workbench.html`。需要收件箱时用 `vk serve <项目>`，打开 [单片工作台](http://127.0.0.1:8765/workbench.html)。
+
+```bash
+VK="$PWD/skills/vibe-video-pipeline/scripts/vk"
+"$VK" viewer script "$HOME/VibeProjects/片名/materials/timing.json" --codex --dry-run
+```
+
+下文的 `vk` 均指本仓库的 `skills/vibe-video-pipeline/scripts/vk`。如电脑上已有同名工具，请用完整路径。
+
 ## 交给你之前，它先自己挑毛病
 
 <p align="center"><img src="docs/media/anim/gate.gif" width="640" alt="自动检查：第 0 秒没开口、空屏一帧，都会被拦下"></p>
@@ -142,7 +165,9 @@ ln -s "$PWD/vibe-video-pipeline/skills/vibe-video-pipeline" ~/.claude/skills/vib
 | 逐条核对 | 模型判、人抽查 | 按这期稿子列知识点清单，逐条看讲到没有、讲对没有、演出来没有；另一个模型只看成片做 8–15 道选择题 |
 | 审看 | 人 / 模型 | 开头抓力、大白话、画面、故事性、声音，用来找问题，不定生死 |
 
-完整清单：[06-checklist.md](skills/vibe-video-pipeline/references/06-checklist.md)。三层结构参考了论文 [VibeVideoBench](https://arxiv.org/abs/2610.35864)，条文按我们的生产经验重写。画面是 HTML 动效，每一帧都能重算，改一句话只重渲那一段，拼接处逐帧比对。
+完整清单：[06-checklist.md](skills/vibe-video-pipeline/references/06-checklist.md)。三层结构参考了论文 [VibeVideoBench](https://arxiv.org/abs/2610.35864)，条文按我们的生产经验重写。
+
+Vibe 的 HyperFrames 项目已有母版、改动范围明确且时长不变时，可以只重渲附近的关键帧区间。用 `--out` 保留原片，默认复用原音轨。独立 Canvas 请先核对本片导出器。见[局部渲染与音轨选择](skills/vibe-video-pipeline/references/04-动效速查.md#局部渲染与音轨选择)。
 
 ---
 

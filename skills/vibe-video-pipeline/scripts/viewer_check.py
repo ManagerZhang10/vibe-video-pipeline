@@ -9,6 +9,7 @@
     （等价：python3 scripts/viewer_check.py <子命令> …；vk check opening 也会顺带跑 opening）
 
 所有子命令都支持：
+    --codex         使用已登录的 Codex CLI 和 GPT-6.3 Astra 试映（实际调用消耗账户额度）
     --dry-run       只打印将发送的提示词（图片只列文件名），不调 API、不要 key
     --persona 文字   目标观众一句话描述；不给就读 series.json 的 viewer_persona，再没有用通用默认
 
@@ -161,7 +162,26 @@ def show(parts):
     return "\n".join(f"[图片：{p.path}]" if isinstance(p, Img) else p for p in parts)
 
 
+USE_CODEX = False
+
+
 def ask(system, parts, dry, title=""):
+    if USE_CODEX:
+        from codex_viewer import MODEL, review
+        chunks = [parts] if isinstance(parts, str) else parts
+        images, prompt = [], []
+        for chunk in chunks:
+            if isinstance(chunk, Img):
+                images.append(chunk.path)
+                prompt.append(f"[图 {len(images)}]")
+            else:
+                prompt.append(chunk)
+        print(f"Codex · {MODEL} · {len(images)} 张图" + (" · 仅预览" if dry else ""), file=sys.stderr)
+        if not dry:
+            try:
+                return review(system, "\n".join(prompt), images)
+            except RuntimeError as exc:
+                sys.exit(str(exc))
     if dry:
         print(f"===== {title or '将发送的提示词'}（干跑，未调 API）=====\n--- system ---\n{system}\n--- user ---\n{show(parts)}\n")
         return None
@@ -306,6 +326,7 @@ def save_panel(a, outs):
 
 def main():
     common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--codex", action="store_true", help="用已登录的 Codex CLI 调 GPT-6.3 Astra，消耗账户额度。可配合 --dry-run")
     common.add_argument("--dry-run", action="store_true", help="只打印将发送的提示词，不调 API")
     common.add_argument("--persona", help="目标观众一句话描述（覆盖 series.json 的 viewer_persona）")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -330,7 +351,10 @@ def main():
             p.add_argument("--only", nargs="*", help="只跑这几个角色（按名字）")
             p.add_argument("--no-predict", action="store_true", help="不要行为预测那一段")
     a = ap.parse_args()
-    load_env()
+    global USE_CODEX
+    USE_CODEX = a.codex
+    if not USE_CODEX:
+        load_env()
     outs = a.f(a)
     for name, out in outs:
         if out:

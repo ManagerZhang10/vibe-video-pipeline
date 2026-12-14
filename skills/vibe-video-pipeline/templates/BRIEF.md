@@ -14,6 +14,10 @@
 
 怎么讲、怎么画由你判断；以上四条是交付前自查的唯一标准。想怎么做就怎么做：这是一份值得做到最精心的作品，图形、转场、节奏都放手去做。
 
+## 已选风格与参考
+
+{参考来源、开头关键帧、选定的构图和动效节奏}
+
 ## 内容要求
 - 数字以 `materials/facts.md` 为准；facts 里没有的数字不上屏。
 - {本期特有的限制，例如：不提某家公司的名字；模型名和指标名以外不放英文原文}
@@ -32,10 +36,10 @@
 - 渲染要确定：源码里不用 Date.now / Math.random / performance.now。
 - 不 publish、不上传。
 
-## 工作方式（三个停点，每个停点交完就停，等点头）
+## 画面制作与交付
 照 `hyperframes` skill 的流程做，不自造格式，也不从以前几期的项目里拷代码、CSS 和分镜脚本。
-1. 分镜：每一幕在真实的 composition 里摆出关键帧，`npx hyperframes snapshot` 截静帧，出分镜页，和稿子一起审。
+1. 风格确认后再做分镜。每一幕在真实的 composition 里摆出关键帧，`npx hyperframes snapshot` 截静帧，出分镜页，逐镜对照已定口播。
 2. 开头动效：只做开头一段，交 `preview.html`（`node tools/build-preview.mjs`）。
 3. 整片：开头通过后做完整片，跑 `npx hyperframes check`，交 `preview.html`。
 - 对画面的意见只记在 `REVIEW.md`，只管当期。
-- 配音（动效定稿后）：`vk voice`；渲染：`vk render`；验收：`vk qa`；出片：`vk deliver`。
+- 动效定稿后按需配音并确认整片预览。先交封面与发布文案，再渲染、混音和验收。

@@ -4,10 +4,10 @@
     vk pages script [项目] --apply 改稿.json   # 把文案台导出的内容写回 materials/timing.json（- 表示从标准输入读）
 
 页面：
-- 每句一行：幕（可改）、口播、「这一屏大致画什么」（写进 timing 的 shot，分镜照它做）、给 Claude 的备注；
+- 每句一行：幕（可改）、口播、「这一屏大致画什么」（写进 timing 的 shot，分镜照它做）、给助手 的备注；
   有 pages/frames/NNN.png（分镜页存下的截图）就在左边显示当前画面。
 - 顶部按语速估算总时长，给了 --limit 就画上限线；每句标「原稿 / 改过」，可一键用回原稿。
-- 改动存在浏览器本地；「复制给 Claude」复制一段带 JSON 的文字，粘回对话即可。
+- 改动存在浏览器本地；「复制意见」复制一段带 JSON 的文字，粘回对话即可。
 写回规则：口播或句子增删变了，就按估算语速从头重排时间（配音后 vk voice 会按真实时长再排一次）；只改画面描述和备注不动时间。
 备注存在每句的 "note" 字段，只给 agent 看，不上屏、不配音。
 """
@@ -112,7 +112,7 @@ function render() {
         <div><label>口播（念出来的话，也是字幕）</label><textarea class="say" rows="2" data-k="text">${esc(r.text)}</textarea>
           ${o && o.text !== r.text ? `<div class="orig">原稿：<s>${esc(o.text)}</s></div>` : ""}</div>
         <div class="two"><div><label>这一屏大致画什么</label><textarea class="shot" rows="2" data-k="shot" placeholder="${i ? "" : "例：左边原图，右边一条曲线随口播往上走"}">${esc(r.shot)}</textarea></div>
-          <div><label>备注（只给 Claude 看，不上屏）</label><textarea class="note" rows="2" data-k="note" placeholder="${i ? "" : "例：这句数字再核一下出处"}">${esc(r.note)}</textarea></div></div>
+          <div><label>备注（只给助手 看，不上屏）</label><textarea class="note" rows="2" data-k="note" placeholder="${i ? "" : "例：这句数字再核一下出处"}">${esc(r.note)}</textarea></div></div>
       </div></div>`;
   }).join("");
   meter();
@@ -157,9 +157,9 @@ def build(proj, a, load_lines, load_series, brief_field):
     lim = f" · 上限 {a.limit:g} 秒" if a.limit else ""
     body = f"""<header><div class="hd"><h1>文案台 · {E(title)}</h1>
 <div class="meter"><div class="mt"><span>预计全长 <b id="tot">0</b> 秒{lim}（按配音实测每秒 {CPS:g} 字 + 句首尾和标点停顿估，配音后以真实时长为准）</span><span id="cnt"></span></div><div class="bar" id="bar"></div></div>
-<div><button id="reset">恢复原稿</button> <button id="copy" class="pri">复制给 Claude</button></div></div></header>
-<main><p class="tip">直接在框里改：口播是念出来的话；「这一屏大致画什么」写个大概就行，分镜会照它做；备注只给 Claude 看。
-改动自动存在本浏览器。改完点右上「复制给 Claude」，粘回对话。</p>
+<div><button id="reset">恢复原稿</button> <button id="copy" class="pri">复制意见</button></div></div></header>
+<main><p class="tip">直接在框里改：口播是念出来的话；「这一屏大致画什么」写个大概就行，分镜会照它做；备注只给助手 看。
+改动自动存在本浏览器。改完点右上「复制意见」，粘回对话。</p>
 <div id="list"></div><button id="add">+ 在最后加一句</button></main><div class="toast" id="toast"></div>
 <script>const D = {json.dumps(data, ensure_ascii=False)};{JS}</script>"""
     f = proj / "pages/script-desk.html"
@@ -175,7 +175,7 @@ def read_export(src):
     txt = sys.stdin.read() if src == "-" else Path(src).read_text(encoding="utf-8")
     i, j = txt.find("{"), txt.rfind("}")
     if i < 0 or j < 0:
-        sys.exit("没找到 JSON：粘的是文案台「复制给 Claude」的内容吗？")
+        sys.exit("没找到 JSON：粘的是文案台「复制意见」的内容吗？")
     out = json.loads(txt[i:j + 1])
     if out.get("vk") != "script-desk" or not isinstance(out.get("lines"), list):
         sys.exit("这不是文案台导出的内容（缺 vk=script-desk / lines）")

@@ -27,6 +27,7 @@
 from __future__ import annotations
 
 import argparse
+import artifacts
 import base64
 import html
 import json
@@ -388,31 +389,37 @@ VIDEO_EXT = (".mp4", ".mov")
 IMG_EXT = (".png", ".jpg", ".jpeg", ".webp")
 
 
-def final_page(proj, a=None):
-    """⑦ 成片 / 封面 / 文案：有就生成一页（相对路径引用，不内嵌视频）；一样都没有返回 None。"""
-    rd = proj / "renders"
-    vids = sorted((f for f in rd.glob("*") if f.suffix.lower() in VIDEO_EXT), key=lambda f: f.stat().st_mtime) if rd.exists() else []
-    covers = sorted(f for d in (rd, proj / "covers") if d.exists() for f in d.glob("*")
-                    if f.suffix.lower() in IMG_EXT and re.search(r"cover|封面", f.name, re.I))
-    copy = next((f for f in (proj / "文案.md", proj / "COPY.md", rd / "文案.md", rd / "copy.md") if f.exists()), None)
-    if not (vids or covers or copy):
-        return None
-    pre = "" if CAPTURE is not None else "../"      # 嵌进工作台时相对工作台所在目录
-    rel = lambda f: pre + f.relative_to(proj).as_posix()
-    b = '<h1>成片 · 封面 · 文案</h1>'
-    if vids:
-        b += f'<h2>成片：{E(vids[-1].name)}</h2><video src="{rel(vids[-1])}" controls style="max-height:70vh;max-width:100%;background:#000"></video>'
-    if covers:
-        b += '<h2>封面</h2><div style="display:flex;gap:20px;align-items:flex-start">' + "".join(
-            f'<figure style="margin:0"><img src="{rel(f)}" style="max-height:360px;max-width:100%;border:1px solid #ddd"><figcaption class="note">{E(f.name)}</figcaption></figure>'
-            for f in covers) + "</div>"
+def cover_page(proj, a=None):
+    images, copy = artifacts.covers(proj), artifacts.caption(proj)
+    if not (images or copy):
+        return
+    pre = "" if CAPTURE is not None else "../"
+    body = "<h1>封面与发布文案</h1>"
+    for pic in images:
+        path = E(pre + pic.relative_to(proj).as_posix())
+        body += (f'<figure style="display:inline-block;margin:0 16px 16px 0"><img src="{path}" '
+                 f'style="max-width:100%;max-height:380px"><figcaption>{E(pic.name)}</figcaption></figure>')
     if copy:
-        b += f'<h2>文案</h2><pre style="background:var(--card);padding:14px 18px">{E(copy.read_text(encoding="utf-8"))}</pre>'
-    b += '<p class="note">只是预览：视频和图片按相对路径引用，不内嵌。</p>'
-    return write(proj, "final", f"成片 · {proj.name}", b)
+        body += f'<pre style="white-space:pre-wrap">{E(copy.read_text(encoding="utf-8"))}</pre>'
+    return write(proj, "cover", "封面 · " + proj.name, body)
 
 
-# 人声后期：和出片时给人声做的处理一致（切低频、提亮 3.5k/7k、3:1 压缩），工作台「配音」tab 试听用
+def final_page(proj, a=None):
+    outputs, drafts = artifacts.films(proj)
+    if not outputs and not drafts:
+        return
+    pre = "" if CAPTURE is not None else "../"
+    body = "<h1>渲染与交付</h1>"
+    if not outputs:
+        body += "<p>尚未发现最终成片，请核对母版，混音并验收。</p>"
+    for clip in outputs + drafts:
+        label = "成片文件" if clip in outputs else "其他渲染文件"
+        src = E(pre + clip.relative_to(proj).as_posix())
+        body += (f'<h2>{label} · {E(clip.name)}</h2><video src="{src}" controls preload="metadata" '
+                 'style="max-height:65vh;max-width:100%"></video>')
+    return write(proj, "final", "渲染 · " + proj.name, body)
+
+
 VOICE_AF = ("highpass=f=80,equalizer=f=250:t=q:w=1:g=-2,equalizer=f=3500:t=q:w=1.2:g=6,"
             "equalizer=f=7000:t=q:w=1:g=3,acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=2")
 
@@ -427,7 +434,7 @@ def workbench(proj, a=None):
     ns = argparse.Namespace(title=title, no_script=True)
     CAPTURE = {}
     try:
-        for fn in (overview, panel, final_page):
+        for fn in (overview, panel, cover_page, final_page):
             try:
                 fn(proj, ns)
             except SystemExit:
@@ -474,16 +481,15 @@ def workbench(proj, a=None):
     films = sorted((proj / "deliver").glob("*.mp4"), key=lambda x: x.stat().st_mtime) if (proj / "deliver").exists() else []
     import script_desk as sdsk
     tabs = [
-        {"k": "overview", "n": "概览", "ok": "overview" in docs, "c": "vk pages overview"},
-        {"k": "text", "n": "文案", "ok": True, "c": ""},
-        {"k": "styles", "n": "风格", "ok": bool(styles_data), "c": "vk pages styles . --init A,B,C，各改各的风格，再 vk pages styles . --variants A,B,C"},
+        {"k": "overview", "n": "收集素材", "ok": "overview" in docs, "c": "vk pages overview"},
+        {"k": "text", "n": "写文案", "ok": bool(rows), "c": "vk pages script"},
+        {"k": "styles", "n": "定风格", "ok": bool(styles_data), "c": "vk pages styles . --init A,B,C，分别设计，再用 --variants A,B,C 截图"},
         {"k": "sb", "n": "分镜", "ok": bool(frames), "c": "vk pages storyboard"},
-        {"k": "panel", "n": "试映", "ok": "panel" in docs, "c": "vk viewer panel materials/timing.json --png pages/frames/*.png，再 vk pages panel"},
         {"k": "mv", "n": "动效", "ok": has_preview, "c": "vk preview"},
-        {"k": "voice", "n": "配音", "ok": any(r["src"] for r in vrows), "c": "vk voice"},
-        {"k": "final", "n": "成片", "ok": "final" in docs, "c": "vk render，再 vk deliver"},
+        {"k": "cover", "n": "封面", "ok": "cover" in docs, "c": "将竖版和横版图片放到 cover/，发布文案写入上传版.md"},
+        {"k": "final", "n": "渲染", "ok": "final" in docs, "c": "vk render，再 vk deliver"},
     ]
-    latest = next((t["k"] for t in reversed(tabs) if t["ok"] and t["k"] != "text"), "text")
+    latest = next((t["k"] for t in reversed(tabs) if t["ok"]), "text")
     data = {"title": title, "project": proj.name, "key": wb.make_key(proj, rows), "rows": rows,
             "scenes": [{"id": x["id"], "name": x.get("name", x["id"])} for x in d["scenes"] if x["id"] != "outro"],
             "frames": frames, "hasFrames": bool(frames), "styles": styles_data, "hasPreview": has_preview, "preview": "preview.html",
@@ -497,7 +503,7 @@ def workbench(proj, a=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", choices=["overview", "script", "storyboard", "styles", "panel", "workbench"])
+    ap.add_argument("kind", choices=["overview", "script", "storyboard", "styles", "panel", "cover", "workbench"])
     ap.add_argument("project", nargs="?", default=".")
     ap.add_argument("--title", help="页面标题；默认读 BRIEF.md 的「- 主题：」，再没有用项目名")
     ap.add_argument("--no-script", action="store_true", help="overview：不列逐句稿子（只定选题时用）")
@@ -521,7 +527,7 @@ def main():
     elif a.kind == "styles" and a.init:
         return styles_init(proj, [v.strip() for v in a.init.split(",") if v.strip()])
     else:
-        {"overview": overview, "storyboard": storyboard, "styles": styles, "panel": panel, "workbench": workbench}[a.kind](proj, a)
+        {"overview": overview, "storyboard": storyboard, "styles": styles, "panel": panel, "cover": cover_page, "workbench": workbench}[a.kind](proj, a)
     if a.kind != "workbench":
         workbench(proj, a)        # 出完任何一页都顺手刷新工作台
 

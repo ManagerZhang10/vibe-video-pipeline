@@ -177,6 +177,10 @@ def main():
             extra = (f"|p{int(vs['pitch'])}" if vs.get("pitch") else "") + (f"|e{vs['emotion']}" if vs.get("emotion") else "")
         name = hashlib.sha1(f"{tag}|{text}{extra}".encode()).hexdigest()[:12] + ".mp3"
         l["_cache"] = cache / f"{l['_key']}_{name}"
+        if not l["_cache"].exists():   # 句子挪了位置（前面加删了句）：同样的字之前配过就直接拿，不重新花钱
+            same = next(iter(sorted(cache.glob(f"*_{name}"))), None)
+            if same:
+                shutil.copy(same, l["_cache"])
         l["_say"] = text
         if (only is None or l["scene"] in only) and (a.force or not l["_cache"].exists()):
             jobs.append(l)
@@ -263,12 +267,16 @@ def main():
         s["dur"] = round(end - t, 2)
         t = end
     d["total"] = round(t, 2)
+    import sync as ledger   # 逐句记账：这句配的是什么字，以后改了哪句只标哪句
+    ledger.write_ledger(proj, d["lines"], tag)
     for l in d["lines"]:
         for k in ("_key", "_cache", "_say"):
             l.pop(k, None)
     tpath.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"timing.json 已按真实时长重排：总长 {d['total']} 秒")
     run_sync()
+    if (proj / "tools/build-preview.mjs").exists():   # 时间轴变了，速览跟着重打包（不花钱），免得速览和配音对不上
+        subprocess.run(["node", "tools/build-preview.mjs"], cwd=proj, capture_output=True)
     print(f"✓ 配音在 {voice_dir}/；下一步：npx hyperframes check，再 vk render")
 
 
