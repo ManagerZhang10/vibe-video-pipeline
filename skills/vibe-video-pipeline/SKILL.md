@@ -1,6 +1,6 @@
 ---
 name: vibe-video-pipeline
-description: 通过 Vibe 视频工作台制作或修改知识讲解动效视频。支持从素材、口播稿、风格、分镜、动效与配音、封面或渲染任一步接手，也能处理网页批注。用于 Web 视频流水线和 HyperFrames 讲解片，不接管图文帖、论文交互页或实拍剪辑。
+description: 通过 Vibe 视频工作台制作或修改知识讲解动效视频。支持从素材、口播稿、风格、分镜、动效与配音、封面或渲染任一步接手，也能处理网页批注、为已有视频做评论区省流长图和置顶评论。用于 Web 视频流水线和 HyperFrames 讲解片，不接管独立图文帖、论文交互页或实拍剪辑。
 ---
 
 # Vibe 视频工作台
@@ -16,6 +16,10 @@ description: 通过 Vibe 视频工作台制作或修改知识讲解动效视频�
 - 单片审阅用 `vk pages workbench .` 生成 `workbench.html`，要收网页意见再开 `vk serve .`。工作台报「已入箱」只表示本地已保存。用 `vk inbox . --peek` 看编号与目标，`vk inbox . --id <编号>` 读取对应请求。处理完用 `vk inbox . --id <编号> --reply "实际结果"`。多作品草稿是建议，核对后再改原稿。只有单片结构化改稿经授权才用 `--apply`。
 - 支持 **Codex 的 GPT-6.3 Astra** 和 Claude Code。常规创作由当前助手执行。需要额外试映时再用 `vk viewer script materials/timing.json --codex`，可加 `--dry-run` 预览。每次实际试映耗用模型额度，多角色会分别调用。见 [观众模拟](references/10-观众模拟.md)。
 
+## 评论区省流笔记
+
+完整交付讲解视频或准备整套发布物料时，默认随片做一份[评论区省流笔记](references/11-评论区省流笔记.md)。按这份指南提炼知识点、画图、盲读复核，交长图、可编辑稿和置顶评论。单独做省流图也走这个流程。只审动效、只改封面等局部任务按指定范围做。已有视频保留原片，评论仅备稿。
+
 ## 七步出片
 
 | 步骤 | 做什么、交什么 | 需要时读 |
@@ -25,8 +29,8 @@ description: 通过 Vibe 视频工作台制作或修改知识讲解动效视频�
 | 3 定风格 | 先看作者指定的参考或系列规范。需要比较时，用同一组开场句做候选关键帧，比较构图、节奏和密度。用 `vk pages styles` 并排看，选定方向写入 BRIEF。 | [风格与分镜](references/03-分镜页.md) |
 | 4 分镜 | 每镜对齐一句口播、画面动作和要传达的信息。用实际 composition 截帧，交 `vk pages storyboard`。试映意见附在这一页，按需查逻辑断点。 | [分镜页](references/03-分镜页.md) |
 | 5 动效 | 先看开头 5 秒，再看完整 `vk preview`。检查首帧、遮挡和切换。动效定后按需 `vk voice`，按真实时长重排并重建预览，听检通过再往下。 | [动效](references/04-动效速查.md) · [音频](references/05-配音配乐.md) · [可选出镜](references/09-真人出镜.md) |
-| 6 封面 | 按选定风格出竖 3:4 和横 4:3，连同发布标题、短文案放在 `cover/`、`上传版.md`。交 `vk pages cover .`，核对两种裁切和事实。 | [封面与文案](references/08-封面标题文案.md) |
-| 7 渲染 | 用 `vk status .` 核对版本。带人声的整片预览确认后，`vk render .` 输出母版，`vk deliver renders/master.mp4 -o deliver` 混音并做最终检查，`vk pages workbench .` 更新交付页。交成片、两张封面和发布文案。发布另行授权。 | [验收](references/06-checklist.md) · [排错](references/07-毛病对照表.md) |
+| 6 封面 | 按选定风格出竖 3:4 和横 4:3，连同发布标题、短文案放在 `cover/`、`上传版.md`。交 `vk pages cover .`，核对两种裁切和事实。整套交付时同步准备省流图，时间码随成片复核。 | [封面与文案](references/08-封面标题文案.md) · [省流笔记](references/11-评论区省流笔记.md) |
+| 7 渲染 | 用 `vk status .` 核对版本。带人声的整片预览确认后，`vk render .` 输出母版，`vk deliver renders/master.mp4 -o deliver` 混音并做最终检查，`vk pages workbench .` 更新交付页。整套交付含成片、两张封面、发布文案和评论区省流笔记。发布另行授权。 | [验收](references/06-checklist.md) · [排错](references/07-毛病对照表.md) |
 
 **只改几秒时先认时间线。** Vibe 的 HyperFrames 项目有母版且时长不变，可用 `vk render-seg . --from 起秒 --to 止秒 --out renders/patch.mp4` 另出候选。独立 Canvas 由 `__cut.frame(t)` 驱动时，先查该项目的样片、分段命令。合封旧分段不会带入新改动。详见 [局部渲染与音轨选择](references/04-动效速查.md#局部渲染与音轨选择)。
 

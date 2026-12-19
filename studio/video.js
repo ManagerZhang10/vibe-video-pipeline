@@ -5,7 +5,7 @@ const stages = [
   ["sty", "定风格", "用同一段口播比较构图、信息密度和运动节奏。"],
   ["sb", "分镜", "把口播和真实画面放在一起看，标出每个镜头需要改的地方。"],
   ["mv", "动效", "先审开头，再看整片。动效定稿后按需配音，复核声音和画面。"],
-  ["cover", "封面", "检查竖版、横版的主体和标题，再核对发布文案。"],
+  ["cover", "封面", "检查竖版、横版的主体和标题。整套交付时核对发布文案和评论区省流笔记。"],
   ["pub", "渲染", "核对成片和声音。母版与交付文件分开展示。"]
 ];
 let serial = 0, receiptTimer, receiptSeq = 0;
@@ -83,10 +83,20 @@ function paneMotion() {
 }
 function paneCover() {
   AFTER.cover = () => {
+    const note = $("#summaryPanel");
+    note.ontoggle = () => {
+      if (note.open && !note.querySelector("iframe")) {
+        const frame = document.createElement("iframe");
+        frame.title = "评论区省流编辑器";
+        frame.src = "/summary/" + cur.id;
+        frame.style.cssText = "display:block;width:100%;height:max(680px,80vh);border:0;margin-top:12px";
+        note.append(frame);
+      }
+    };
     $$(".covers img").forEach(im => im.onclick = () => openFile("image",im.dataset.p));
     $$(".copy button").forEach(b => b.onclick = () => navigator.clipboard.writeText($("pre",b.closest(".copy")).innerText).then(()=>toast("已复制")));
   };
-  return panePub(true);
+  return '<details class="writer" id="summaryPanel"><summary>评论区省流笔记 · 编辑长图和置顶评论</summary></details>' + panePub(true);
 }
 function paneRender() {
   const file = (v,final) => `<article class="film"><div><strong>${final?"成片文件":"未标为成片"}</strong> · ${E(v.path)}

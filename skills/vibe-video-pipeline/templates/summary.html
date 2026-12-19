@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>评论区省流笔记 · Vibe</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ef;color:#202630;font:14px/1.55 system-ui,"PingFang SC",sans-serif}
+header,.row,nav,.itembar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{background:#fff;padding:15px 22px;border-bottom:1px solid #deded9;justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:19px;letter-spacing:-.5px}h2{font-size:16px}
+.logo{width:25px;height:29px;background:#174fdc;border-radius:3px 7px 3px 3px;position:relative;rotate:-6deg;margin-right:4px}
+.logo:after{content:'';position:absolute;left:5px;right:5px;top:8px;height:2px;background:#fff;box-shadow:0 5px white,0 10px #ffd55d}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid #d6dae0;background:white;font-weight:560;border-radius:7px;padding:7px 12px}
+button:hover{background:#eef3ff;border-color:#8aa6ff}button.main{background:#164cdf;color:white;border-color:#164cdf}button.main:hover{background:#1139b0}
+button:disabled{opacity:.45;cursor:default}button.small{font-size:13px;padding:4px 9px}
+#source,#status,small{color:#637084;font-size:12.5px;overflow-wrap:anywhere}#source{max-width:490px}
+main{display:grid;grid-template-columns:minmax(350px,1fr) minmax(330px,.92fr);max-width:1250px;margin:auto;gap:24px;padding:20px 24px 40px}
+aside{position:sticky;align-self:start;top:10px}aside .row{justify-content:space-between;padding:2px 0 12px}
+#preview{max-height:calc(100vh - 72px);overflow:auto;padding:2px 10px 20px;scrollbar-gutter:stable}
+canvas{display:block;width:100%;max-width:540px;margin:0 auto;box-shadow:0 4px 15px #0c233f16}
+section,article{padding:16px 18px;border:1px solid #e0e1e3;background:#fff;border-radius:12px;margin-bottom:12px}
+label{display:block;margin-top:10px;font-size:13px;color:#42546b;font-weight:550}
+input,textarea{width:100%;display:block;font-size:15px;font-weight:400;margin-top:4px;color:#182c41;padding:8px 10px;border:1px solid #d5dae1;border-radius:6px;resize:vertical;background:#fcfcfb}
+textarea{line-height:1.52}input:focus,textarea:focus{outline:2px solid #93acff}
+.row :first-child,.itembar b{margin-right:auto}.itembar b{color:#144bc9}.itembar input{width:93px;margin:0;padding:5px 8px;font-variant-numeric:tabular-nums}
+.itembar button{padding:3px 8px}#status{padding:2px 0 12px;min-height:32px}#status.bad{color:#b43c20}
+#items{margin-top:13px}.image{margin-top:12px;display:flex;align-items:center;gap:12px}
+.image img{height:48px;width:76px;object-fit:contain;background:#ecf2fa;border-radius:4px}
+#notice{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#172a44;color:white;padding:10px 16px;border-radius:8px;z-index:1}
+body.drop{outline:4px dashed #164cdf;outline-offset:-8px}#reset{font-weight:450}
+@media(max-width:880px){main{gap:12px;padding:14px 12px;grid-template-columns:minmax(322px,1fr) minmax(298px,.96fr)}section,article{padding:13px}header{padding:12px}button{padding:6px 9px}#preview{padding:0 2px 12px}}
+@media(max-width:665px){main{display:block}aside{position:static}#preview{max-height:none}header{gap:14px}nav{gap:6px}#source{max-width:258px}}
+</style></head>
+<body>
+<header>
+<div class="row"><span class="logo"></span><div><h1>评论区省流笔记</h1><div id="source"></div></div></div>
+<nav>
+<button id="load">导入字幕或草稿</button><input type="file" id="file" accept=".json,.srt,.vtt" hidden style="display:none">
+<button id="save">保存草稿</button><button id="copy">复制评论</button><button class="main" id="png">下载长图</button>
+</nav>
+</header>
+<main>
+<div>
+<div id="status" role="status"></div>
+<section>
+<div class="row"><h2>标题与摘要</h2><button class="small" id="reset">恢复项目稿</button></div>
+<label>署名<input id="author" placeholder="可选"></label>
+<label>标题<input id="title"></label>
+<label>摘要<textarea id="lead" rows="3" placeholder="先把视频回答的问题讲清楚"></textarea></label>
+</section>
+<div class="row"><h2>章节与图解</h2><button class="small" id="add">＋ 加一章</button></div>
+<small>填写章节的核心观点后，图首会显示观点和对应时间。调换顺序时，章节编号会自动更新。</small><div id="items"></div>
+<section>
+<h2>评论区</h2>
+<label>图尾提问（可选，默认留空）<textarea rows="2" id="question"></textarea></label>
+<label>置顶评论（留空时跟随长图）<textarea rows="5" id="comment"></textarea></label>
+<small>复制后由你自己粘贴发布。草稿下载为 JSON，可带回这里继续改。</small>
+</section>
+<small>本地处理。拖入 SRT、VTT、timing.json 或已保存的笔记，开始另一篇。</small>
+</div>
+<aside><div class="row"><h2>长图预览</h2><small id="size"></small></div><div id="preview"><canvas id="paper" width="1080" height="100"></canvas></div></aside>
+</main>
+<div hidden id="notice" role="status"></div>
+<template id="entry">
+<article>
+<div class="itembar"><b></b><input aria-label="时间" placeholder="分:秒"><button data-act="up" title="上移">↑</button><button data-act="down" title="下移">↓</button><button data-act="remove">删除</button></div>
+<label>小标题<input data-key="title"></label>
+<label>核心观点（可选，显示在图首）<input data-key="highlight" placeholder="一句话讲清本章结论"></label>
+<label>要点（每行一条）<textarea data-key="body" rows="3" placeholder="用两三句短话解释原因、例子或适用条件"></textarea></label>
+<label>流程图（也可以在下方添加配图）<input data-key="flow" placeholder="用箭头或 / 分隔流程步骤"></label>
+<div class="image"><button class="small" data-act="picture">添加配图</button><input type="file" accept="image/png,image/jpeg,image/webp" style="display:none"><button class="small" data-act="clear" hidden>移除配图</button></div>
+</article>
+</template>
+<script type="application/json" id="payload"><!--SOURCE--></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const project = JSON.parse($("payload").textContent);
+const clean = value => String(value ?? "").trim();
+const stamp = sec => Number.isFinite(sec) && sec >= 0 ?
+  [Math.floor(sec/60), Math.floor(sec%60)].map(n=>String(n).padStart(2,"0")).join(":") : "";
+function seconds(value) {
+  if (!/^(?:\d+:)?\d+:[0-5]\d(?:[.,]\d+)?$/.test(value)) return NaN;
+  return value.replace(",", ".").split(":").reduce((t,n)=>t*60+Number(n),0);
+}
+function subtitles(raw) {
+  const lines=[];
+  for (const block of raw.replace(/\r/g,"").split(/\n[ \t]*\n/)) {
+    const rows=block.trim().split("\n"), i=rows.findIndex(r=>r.includes("-->"));
+    if (i<0 || /^(NOTE|STYLE|REGION)\b/.test(rows[0])) continue;
+    const [a,b]=rows[i].trim().split(/\s*-->\s*/);
+    const t=seconds(a), end=seconds(b.split(/\s+/)[0]);
+    if (!Number.isFinite(t) || !(end>t)) throw Error("字幕时间格式有误，请检查文件。");
+    lines.push({t,end,text:rows.slice(i+1).join(" ").replace(/<[^>]*>/g,"")});
+  }
+  if(lines.length>3 && lines.filter(l=>/[。！？.!?，,]$/.test(l.text)).length<lines.length/3) {
+    // 部分 SRT 去掉了所有句号，用停顿分组，短行间保留可读的停顿。
+    for(const [i,l] of lines.entries()){
+      if(/[。！？.!?，,、：:]$/.test(l.text))continue;
+      const pause=(lines[i+1]?.t ?? Infinity)-l.end;
+      if(!/[\u3400-\u9fff]/.test(l.text)) continue;
+      const next=lines[i+1]?.text || "";
+      if(pause>.45 || /[了吧呢呀啦]$/.test(l.text)) l.text+="。";
+      else if(!/^(的|地|得|和|与|以及|开始|才能)/.test(next) && !/[的在把从跟和与就]$/.test(l.text)) l.text+="，";
+    }
+  }
+  return {lines};
+}
+function shorten(text,n) {
+  const chars=Array.from(text);
+  return chars.length>n ? chars.slice(0,n-1).join("")+"…" : text;
+}
+// 本地起稿只摘原句。保留文稿的小标题，时间轴里的镜头名不作知识点。
+function extract(timing, meta) {
+  const names=new Map((timing.scenes||[]).map(s=>[s.id,s]));
+  const lines=timing.lines.filter(l=>l.scene!=="outro" && clean(l.text));
+  if (!lines.length) throw Error("没找到可用的口播，请导入有正文的字幕。");
+  const sentences=[];
+  let current;
+  // 同一幕可能跨好几行字幕。句末才断开，时间取第一行的起点。
+  for(const line of lines) {
+    const scene=names.get(line.scene);
+    for(const part of clean(line.text).split(/(?<=[。！？!?])(?=[^”’」])/u)) {
+      if(!current || current.id!==line.scene || current.done) {
+        current={id:line.scene,name:clean(scene?.name),time:stamp(line.t ?? scene?.t0),body:""};
+        sentences.push(current);
+      }
+      const space=/[a-z0-9]$/i.test(current.body)&&/^[a-z0-9]/i.test(part);
+      current.body+=(space?" ":"")+part;
+      current.done=/[。！？!?][”’」]?$/u.test(part)||/[a-z]\.$/i.test(part);
+      if(!current.done && current.body.length>=80 && /[，,]$/.test(part)) current.done=true;
+    }
+  }
+  function score(text) {
+    return Math.min(text.length,20) - Math.max(0,text.length-25)
+      + (/因为|所以|因此|原来|只要|可以|就能|这样一来|也就是|这就是|意味着|从而/.test(text)?16:0)
+      + (/关键|价值在于|之所以|原因|取决于/.test(text)?30:0)
+      - (/[？?]|今天我们|这一期|大家好|欢迎|谢谢|下期|三连|关注我/.test(text)?60:0)
+      - (/^(但|然后|那么|接下来|也就|才能|不过|比如|可见|所以，|这时|此时|一共|假设|假如|如果)/.test(text)?15:0)
+      - (/[，,]$/.test(text)?50:0);
+  }
+  const best=(group,rank=score)=>group.reduce((a,b)=>rank(a.body)>=rank(b.body)?a:b);
+  // 同一稿件可能还含对照算例。摘要优先选择与题目有共同词组的解释句。
+  const phrases=new Set(Array.from(clean(meta.title).matchAll(/(?=([\p{L}\d]{2}))/gu),m=>m[1]));
+  const lead=best(sentences,text=>{
+    const matches=Array.from(phrases).filter(word=>text.includes(word)).length;
+    return score(text)+Math.min(matches,4)*6;
+  });
+  const groups=[];
+  if(timing.chapters) {
+    for(const sentence of sentences){
+      if(!groups.length || groups.at(-1)[0].id!==sentence.id) groups.push([]);
+      groups.at(-1).push(sentence);
+    }
+  } else {
+    const source=sentences.length<=2 ? sentences.filter(s=>s!==lead) : sentences;
+    const n=Math.min(7,Math.ceil(source.length/3));
+    for(let i=0;i<n;i++) {
+      groups.push(source.slice(Math.floor(i*source.length/n),Math.floor((i+1)*source.length/n)));
+    }
+  }
+  const candidates=[];
+  const items=groups.map(group=>{
+    const hot=best(group), mid=group.indexOf(hot);
+    const start=Math.max(0,Math.min(mid-1,group.length-3));
+    const lines=group.slice(start,start+3);
+    // 只用完整原句作候选，避免把数字或条件截成半句。短句提作标题后从正文去重。
+    const heading=timing.chapters && hot.name;
+    const short=lines.filter(s=>s.body.length<=17 && score(s.body)>=0);
+    const topic=heading ? null : (short.length ? best(short) : hot);
+    const title=heading || topic.body.replace(/[。.]$/u,"");
+    const body=lines.filter(s=>lines.length<3 || s!==topic);
+    const item={time:lines[0].time,title,body:body.map(s=>"•  "+s.body).join("\n"),highlight:""};
+    const point=lines.filter(s=>s!==lead && score(s.body)>=0 && s.body.length<=30 && !/[，,]$/.test(s.body));
+    if(point.length) candidates.push({item,text:best(point).body});
+    return item;
+  });
+  const used=new Set();
+  for(const {item,text} of candidates.sort((a,b)=>score(b.text)-score(a.text))) {
+    if(used.size>=4) break;
+    if(!used.has(text)){item.highlight=text;used.add(text);}
+  }
+  const total=Number(timing.total)||lines[lines.length-1].end;
+  const duration=total>0 ? stamp(Math.max(1,Math.round(total),Math.floor(lines[lines.length-1].t||0)+1)) : "";
+  return {title:meta.title,author:meta.author,avatar:meta.avatar,duration,lead:lead.body,items,question:""};
+}
+
+function normalize(data) {
+  if (!data || !Array.isArray(data.items)) throw Error("草稿里缺少章节列表。");
+  function picture(url) {
+    if (!url) return "";
+    if (!/^data:image\/(?:png|webp|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(url)) throw Error("配图须为内嵌的 PNG、JPEG 或 WebP。");
+    return url;
+  }
+  return {title:clean(data.title),author:clean(data.author),avatar:picture(data.avatar),
+    duration:clean(data.duration),lead:clean(data.lead),question:clean(data.question),comment:clean(data.comment),
+    items:data.items.map(it=>({time:clean(it.time),title:clean(it.title),highlight:clean(it.highlight),body:clean(it.body),image:picture(it.image),
+      flow:Array.isArray(it.flow)?it.flow.join(" → "):clean(it.flow)}))};
+}
+function commentText() {
+  if (note.comment.trim()) return note.comment.trim();
+  return ["省流版\n"+(note.lead.trim() || note.title.trim()),
+          note.items.filter(it=>it.time && it.title).map(it=>it.time+"  "+it.title).join("\n"),
+          note.question.trim()].filter(Boolean).join("\n\n");
+}
+function check() {
+  if (!note.title.trim() || !(note.lead.trim() || note.items.some(it=>it.body.trim()))) throw Error("请补充标题和省流正文。");
+  if (note.duration && !Number.isFinite(seconds(note.duration))) throw Error("全片时长格式不对，请检查导入的草稿。");
+  note.items.forEach((it,i)=>{
+    const t=seconds(it.time);
+    if (it.time && (!Number.isFinite(t) || t>=seconds(note.duration))) throw Error("第 "+(i+1)+" 章时间无效或已超出片长，请检查分秒。");
+    if (!it.title.trim() || !(it.body.trim()||it.image||it.flow.trim())) throw Error("第 "+(i+1)+" 章请补充小标题与内容，或删除该章。");
+  });
+}
+const ink="#0c233f", body="#26415d", blue="#154bd8", gold="#ffcb49";
+const paper=$("paper");
+const ctx=paper.getContext("2d");
+const images=new Map();
+function loadImage(url) {
+  if (!images.has(url)) {
+    const img=new Image();
+    img.src=url;
+    images.set(url,img);
+  }
+  return images.get(url).decode();
+}
+function font(size,weight=400) {
+  ctx.font=weight+" "+size+'px "Helvetica Neue","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+}
+function wrap(text,width) {
+  const rows=[];
+  for(const part of text.split("\n")){
+    let line="";
+    for(const word of part.match(/[a-zA-Z0-9]+(?:[.:-][a-zA-Z0-9]+)*|./gu)||[]) {
+      const tokens=ctx.measureText(word).width>width ? Array.from(word) : [word];
+      for(const token of tokens) {
+        if(line && ctx.measureText(line+token).width>width && !/^[，。、？！：；”）,.?!]$/.test(token)){
+          rows.push(line); line="";
+        }
+        if(line || token.trim()) line+=token;
+      }
+    }
+    if(line) rows.push(line);
+  }
+  return rows;
+}
+// 预览与导出共用同一张高清画布。先按实际字体换行、测高，第二遍再画。
+function layout(paint) {
+  let y=0;
+  function box(x,top,w,h,color,r=0) {
+    if (!paint) return;
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.roundRect(x,top,w,h,r);ctx.fill();
+  }
+  function label(text,x,top,color,align="left") {
+    if (!paint) return;
+    ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(text,x,top);
+  }
+  function paragraph(text,size,weight,color,width=480,x=28) {
+    font(size,weight);
+    const lh=Math.ceil(size*(weight>=600?1.35:1.56));
+    for(const row of wrap(text.trim(),width)) {
+      label(row,x,y+lh/2,color);y+=lh;
+    }
+  }
+  function flow(text) {
+    const parts=text.split(/[/→]/).map(s=>s.trim()).filter(Boolean);
+    if(!parts.length) return;
+    const count=Math.min(parts.length,3), width=(484-(count-1)*26)/count;
+    font(18,600);
+    for(let start=0;start<parts.length;start+=count) {
+      const rows=parts.slice(start,start+count).map(t=>wrap(t,width-20));
+      const h=24*Math.max(...rows.map(lines=>lines.length))+20;
+      y+=12;
+      rows.forEach((lines,i)=>{
+        const x=28+i*(width+26), k=(i+start)%3;
+        box(x,y,width,h,["#e2ecff","#d9f5ed","#fff0d5"][k],7);
+        const c=y+h/2;
+        if(i) label("→",x-13,c,"#60799d","center");
+        lines.forEach((s,j)=>label(s,x+width/2,c+24*(j-(lines.length-1)/2),["#1647af","#046657","#934508"][k],"center"));
+      });
+      y+=h;
+    }
+  }
+  box(0,0,540,paper.height/2,"#fff");
+  box(0,0,540,6,blue);
+  y=25;
+  const av=images.get(note.avatar);
+  if(av && paint) {
+    ctx.save();ctx.beginPath();ctx.arc(48,45,20,0,Math.PI*2);ctx.clip();
+    box(28,25,40,40,"#e4edff");ctx.drawImage(av,28,25,40,40);ctx.restore();
+  } else if(!av) {
+    box(28,30,30,30,blue,7);
+    for(let i=0;i<3;i++) box(35,38+i*6,i===2?10:16,2,i===2?gold:"white");
+  }
+  font(18,650);
+  const author=(note.author.trim()?note.author.trim()+"的":"")+"省流笔记";
+  const by=wrap(author,300);
+  by.forEach((line,i)=>label(line,av?78:68,46+i*25,ink));
+  font(16,550);
+  if(note.duration) label("全片  "+note.duration,511,46,"#526988","right");
+  y=80+Math.max(0,by.length-1)*25;
+  paragraph(note.title,37,750,ink);
+  box(28,y+7,88,5,gold,2);
+  y+=26;
+  function section(name) {
+    font(25,720);
+    box(28,y+6,5,22,blue,2);
+    label(name,44,y+17,ink);
+    const from=44+Math.ceil(ctx.measureText(name).width)+16;
+    box(from,y+17,512-from,1.5,"#d7e2ef");
+    y+=43;
+  }
+  function timestamp(value,center) {
+    if(!value) return 0;
+    font(17,600);
+    const w=18+Math.ceil(ctx.measureText(value).width);
+    box(512-w,center-13,w,26,"#edf3ff",5);
+    label(value,512-w/2,center,blue,"center");
+    return w+12;
+  }
+  function points(text) {
+    for(const line of text.split("\n").map(s=>s.trim()).filter(Boolean)){
+      const point=line.replace(/^(?:[•·]\s*|-\s+)/u,"");
+      if(!point) continue;
+      box(30,y+13,6,6,"#6287cf",3);
+      paragraph(point,20,400,body,462,48);
+    }
+  }
+  if(note.lead.trim()) {
+    section("摘要");
+    paragraph(note.lead,20,400,body,484);
+    y+=17;
+  }
+  const highlights=note.items.filter(it=>it.highlight?.trim());
+  if(highlights.length) {
+    section("核心观点");
+    for(const it of highlights){
+      const gutter=timestamp(it.time,y+16);
+      box(30,y+12,8,8,"#ed9b2c",4);
+      paragraph(it.highlight,20,500,ink,462-gutter,50);
+      y+=5;
+    }
+    y+=11;
+  }
+  if(note.items.length) section("章节");
+  note.items.forEach((it,i)=>{
+    if(i){box(28,y,484,1.5,"#d7e2ef");y+=21;}
+    else y+=3;
+    const gutter=timestamp(it.time,y+16);
+    const num=String(i+1);
+    font(19,700);
+    const w=Math.max(30,Math.ceil(ctx.measureText(num).width)+10);
+    box(28,y+1,w,30,blue,6);
+    label(num,28+w/2,y+16,"white","center");
+    paragraph(it.title,23,680,ink,474-w-gutter,38+w);
+    if(it.body.trim()) {y+=8;points(it.body);}
+    if(it.flow) flow(it.flow);
+    const img=images.get(it.image);
+    if(img) {
+      y+=12;
+      const w=Math.min(484,img.naturalWidth/2,350*img.naturalWidth/img.naturalHeight),h=w*img.naturalHeight/img.naturalWidth;
+      if(paint) ctx.drawImage(img,(540-w)/2,y,w,h);
+      y+=Math.ceil(h);
+    }
+    y+=22;
+  });
+  if(note.question.trim()) {
+    font(21,650);
+    const h=wrap(note.question.trim(),427).length*29+44;
+    box(0,y,540,h,"#102d52");box(28,y+24,34,34,gold,17);
+    font(24,750);label("?",45,y+42,ink,"center");
+    y+=22;paragraph(note.question,21,650,"white",427,79);y+=22;
+  } else y+=8;
+  return y;
+}
+let serial=0;
+async function render() {
+  const id=++serial;
+  const urls=new Set([note.avatar,...note.items.map(it=>it.image)].filter(Boolean));
+  for(const key of images.keys()) if(!urls.has(key)) images.delete(key);
+  try {await Promise.all([...urls].map(loadImage));}
+  catch {throw Error("有配图无法读取，请移除后重新添加。");}
+  if(id!==serial) return false;
+  const height=layout(false);
+  if(height>8000) throw Error("长图超过 16000 像素，请精简文字或减少配图。");
+  paper.width=1080;paper.height=height*2;
+  ctx.scale(2,2);layout(true);
+  $("size").textContent="1080 × "+paper.height+"  ·  PNG";
+  return true;
+}
+
+let note, sourceName, initialError="", cacheState="";
+const fields=["author","title","lead","question","comment"];
+const key="vibe:summary:"+project.project;
+function say(msg) {
+  $("notice").hidden=false;$("notice").textContent=msg;
+  clearTimeout(say.timer);say.timer=setTimeout(()=>$("notice").hidden=true,2800);
+}
+function status(msg,bad=false) {
+  $("status").textContent=msg;
+  $("status").className=bad?"bad":"";
+}
+function cache() {
+  try {
+    localStorage.setItem(key,JSON.stringify({note,sourceName,version:project.version}));
+    cacheState="已暂存到此浏览器";
+  } catch {cacheState="无法暂存，请点「保存草稿」";}
+}
+async function refresh(changed=true) {
+  if(changed){initialError="";cache();}
+  $("source").textContent=sourceName;
+  $("comment").placeholder=commentText();
+  $("png").disabled=$("copy").disabled=true;
+  try {
+    if(!await render()) return;
+    if(initialError) throw Error(initialError);
+    check();
+    $("png").disabled=$("copy").disabled=false;
+    status([cacheState, note.items.length+" 章","导出前请核对时间和原意"].filter(Boolean).join(" · "));
+  } catch(err) {status(err.message,true);}
+}
+function download(name,blob) {
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function rebuild(changed=true) {
+  fields.forEach(k=>{
+    $(k).value=note[k];
+    $(k).oninput=()=>{note[k]=$(k).value;refresh();};
+  });
+  $("items").replaceChildren();
+  note.items.forEach((it,i)=>{
+    const row=$("entry").content.firstElementChild.cloneNode(true);
+    row.querySelector("b").textContent="第 "+(i+1)+" 章";
+    row.querySelector(".itembar input").dataset.key="time";
+    row.querySelectorAll("[data-key]").forEach(el=>{
+      const k=el.dataset.key;el.value=it[k]||"";
+      el.oninput=()=>{it[k]=el.value;refresh();};
+    });
+    const btn=action=>row.querySelector('[data-act="'+action+'"]');
+    for(const [act,dir] of [["up",-1],["down",1]]) {
+      btn(act).disabled=!note.items[i+dir];
+      btn(act).onclick=()=>{note.items.splice(i+dir,0,...note.items.splice(i,1));rebuild();};
+    }
+    btn("remove").onclick=()=>{
+      if((it.title || it.body || it.image) && !confirm("删除这一章？"))return;
+      note.items.splice(i,1);rebuild();
+    };
+    const file=row.querySelector('[type="file"]');
+    btn("picture").onclick=()=>file.click();
+    file.onchange=async()=>{
+      try{
+        if(!file.files[0])return;
+        const src=await createImageBitmap(file.files[0]);
+        const thumb=document.createElement("canvas");
+        const scale=Math.min(1,1000/src.width,1000/src.height);
+        thumb.width=Math.max(1,Math.round(src.width*scale));thumb.height=Math.max(1,Math.round(src.height*scale));
+        thumb.getContext("2d").drawImage(src,0,0,thumb.width,thumb.height);src.close();
+        it.image=thumb.toDataURL("image/webp",.94);
+        rebuild();
+      }catch{say("配图读不了，请换一张 PNG 或 JPEG。");}
+    };
+    if(it.image) {
+      const img=new Image();img.src=it.image;img.alt="章节配图";
+      row.querySelector(".image").prepend(img);
+      btn("picture").textContent="更换配图";btn("clear").hidden=false;
+      btn("clear").onclick=()=>{it.image="";rebuild();};
+    }
+    $("items").append(row);
+  });
+  refresh(changed);
+}
+$("add").onclick=()=>{
+  note.items.push({time:"",title:"",highlight:"",body:"",flow:"",image:""});rebuild();
+  $("items").lastElementChild.querySelector('[data-key="title"]').focus();
+};
+$("save").onclick=()=>download("省流笔记.json",new Blob([JSON.stringify(note,null,2)],{type:"application/json"}));
+$("copy").onclick=async()=>{
+  try {await navigator.clipboard.writeText(commentText());say("已复制置顶评论");}
+  catch {$("comment").value=commentText();$("comment").select();say("已选中评论，可手动复制");}
+};
+$("png").onclick=()=>{
+  const name=shorten(note.title.replace(/[\\/:*?"<>|]/g,""),45)+"-省流.png";
+  paper.toBlob(blob=>blob?download(name,blob):say("导出失败，请缩短长图。"),"image/png");
+};
+async function importFile(file) {
+  if(!file) return;
+  try {
+    if(file.size>12000000) throw Error("请导入 12 MB 以内的文件。");
+    const raw=await file.text();
+    const obj=/\.json$/i.test(file.name)?JSON.parse(raw):subtitles(raw);
+    const meta={title:obj.title || file.name.replace(/\.[^.]+$/,""),author:note.author,avatar:note.avatar};
+    const next=normalize(obj.items ? obj : extract(obj,meta));
+    if((note.lead || note.items.length) && !confirm("导入会替换当前编辑内容。需要保留时请先保存草稿，继续导入吗？"))return;
+    note=next;
+    sourceName=file.name+(obj.items?" · 导入草稿":" · 离线摘录，请核对标题与断句");
+    rebuild();$("preview").scrollTop=0;
+  }catch(err){say("未替换当前笔记。"+err.message);}
+}
+$("load").onclick=()=>$("file").click();
+$("file").onchange=()=>{importFile($("file").files[0]);$("file").value="";};
+document.addEventListener("dragover",e=>{e.preventDefault();document.body.classList.add("drop");});
+document.addEventListener("dragleave",()=>document.body.classList.remove("drop"));
+document.addEventListener("drop",e=>{e.preventDefault();document.body.classList.remove("drop");importFile(e.dataTransfer.files[0]);});
+function reset() {
+  sourceName=project.name?project.name+(project.draft?" · 作者稿":" · 离线摘录"):"空白笔记";
+  initialError=project.warning||"";
+  try {
+    const timing=project.timing || (project.subtitles!=null ? subtitles(project.subtitles) : null);
+    note=normalize(project.draft || (timing?extract(timing,project):{...project,items:[]}));
+  }catch(err){initialError=err.message;note=normalize({title:project.title,items:[]});}
+}
+$("reset").onclick=()=>{
+  if(!confirm("用项目稿替换浏览器中的修改？"))return;
+  try{localStorage.removeItem(key);}catch{}
+  cacheState="";reset();rebuild(false);$("preview").scrollTop=0;
+};
+window.exportNote=async()=>{
+  try {
+    if(initialError)throw Error(initialError);
+    check();await render();
+    const png=paper.toDataURL("image/png").split(",")[1];
+    if(!png)throw Error("导出失败，请缩短长图。");
+    return {png,comment:commentText()};
+  }catch(err){return {error:err.message};}
+};
+reset();
+try {
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(saved && saved.version===project.version){
+    note=normalize(saved.note);sourceName=saved.sourceName;initialError="";cacheState="已恢复本机草稿";
+  } else if(saved) {
+    const recover=document.createElement("button");
+    recover.textContent="找回上次草稿";recover.className="small";
+    recover.onclick=()=>{
+      if(!confirm("用上次草稿替换当前编辑内容？"))return;
+      note=normalize(saved.note);sourceName=saved.sourceName;recover.remove();rebuild();
+    };
+    $("reset").before(recover);
+    cacheState="项目已更新，修改前可找回上次草稿";
+  }
+}catch{}
+rebuild(false);
+</script>
+</body></html>

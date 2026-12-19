@@ -32,6 +32,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "skills/vibe-video-pipeline/scripts"))
 import artifacts
+import summary
 from serve import enqueue, receipt
 from codex_viewer import MODEL
 import sync as vsync  # noqa: E402  一致性检查和视频流程共用一份（vk status / vk sync）
@@ -461,6 +462,16 @@ class H(BaseHTTPRequestHandler):
             if time.time() - WORKS["at"] > 10 or "fresh" in u.query:
                 WORKS.update(list=scan(load_config()), at=time.time())
             return self._json(WORKS["list"])
+        if u.path.startswith("/summary/"):
+            key = u.path.removeprefix("/summary/")
+            work = next((w for w in WORKS["list"] if w["id"] == key and w["kind"] == "video"), None)
+            if not work:
+                return self._json({"error": "没有这个视频"}, 404)
+            try:
+                note = summary.payload(unwid(key), allow_empty=True)
+            except (OSError, ValueError, TypeError, AttributeError, KeyError):
+                note = {"project": key, "title": work["title"], "warning": "作品稿暂时读不了，可以手动导入字幕。"}
+            return self._send(200, summary.editor(note).encode(), "text/html; charset=utf-8")
         if u.path.startswith("/api/work/"):
             key = u.path.split("/")[3]
             work = next((w for w in WORKS["list"] if w["id"] == key), None)

@@ -2,6 +2,7 @@
 """vk — 讲解视频工具箱（vibe-video-pipeline）。
 
   vk studio [--root 作品目录]       多作品网页工作台，视频七步和本地收件箱
+  vk summary [项目] [--export]      评论区省流编辑器，可导出长图和置顶评论
   vk doctor                       查环境：node / python / ffmpeg / hyperframes / edge-tts，缺什么列出来
   vk new <名字> [选项]             起一个 HyperFrames 画面项目 + BRIEF + 系列包（字幕条、片尾卡、配色、计时和预览工具）
   vk voice [项目]                  整稿配音（默认 edge-tts，免费），逐句校准语速、排停顿，并按真实时长重排 timing.json
@@ -248,6 +249,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
     sp.add_parser("studio", add_help=False, help="多作品网页工作台")
+    sp.add_parser("summary", add_help=False, help="评论区省流长图和置顶评论")
+    if sys.argv[1:2] == ["summary"]:
+        passthru("summary.py", sys.argv[2:])
     if sys.argv[1:2] == ["studio"]:
         app = SKILL.parent.parent / "studio/studio.py"
         if not app.is_file():
